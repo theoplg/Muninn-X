@@ -183,35 +183,30 @@ Eq.~(1) evaluates the network at the cached state, which drops the drift term $h
 The valid weight is $L_k=h\lVert M_{k+1\to N}\rVert$.
 \end{statement}
 \vskip0.12cm
-\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}\centering
+\begin{minipage}[t]{0.44\linewidth}\vspace{0pt}\centering
 \includegraphics[width=\linewidth]{figures/fig_gnorm.pdf}\\[-0.05cm]{\small(a)}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}\centering
-\includegraphics[width=\linewidth]{figures/fig_ridge_half.pdf}\\[-0.05cm]{\small(b)}
-\end{minipage}
-\figcap{(a) $\lVert G_{k+1\to N}\rVert$ for an error made at step $k$: median $\approx2$, 99th percentile
-20--45 early on; Eq.~(1) assumes 1. (b) Each sample is a single point of the plane; grey squares: where the data
-lie; navy: one sample from $x_k$ ($t_k=0.2$) to $x_N$. The same error $h\,e_k$ (orange, enlarged) leaves a
-sample in a valley unchanged and splits a sample on a ridge between two squares.}\label{fig:amp}
-
-\vskip0.12cm
-\begin{minipage}[t]{0.5\linewidth}\vspace{0pt}
+\begin{minipage}[t]{0.54\linewidth}\vspace{0pt}
 \begin{statement}{Proposition 2 (Tweedie Jacobian~[6]).}
 For CondOT FM, $v(x,t)=\big(\mathbb{E}[x_1\mid x_t=x]-x\big)/(1-t)$, hence
 \begin{equation}
   \frac{\partial v}{\partial x}=\frac{1}{1-t}\Big[\frac{t\,\mathrm{Cov}(x_1\mid x_t=x)}{(1-t)^2}-I\Big].
 \end{equation}
-Errors grow where the endpoint is still uncertain: on the boundaries between modes (Fig.~\ref{fig:amp}b).
+Errors grow where the endpoint is still uncertain, between modes (Fig.~\ref{fig:amp}b); trained networks
+match (3) (correlation 0.98--1.00).
 \end{statement}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.47\linewidth}\vspace{0pt}\centering
-\includegraphics[width=\linewidth]{figures/fig_tweedie.pdf}
-\figcap{The trained networks follow Eq.~(3) (correlation 0.98--1.00, $t\in[0.3,0.7]$).}\label{fig:tweedie}
 \end{minipage}
 
+\vskip0.1cm
+\centerline{\makebox[0pt][r]{\small(b)\hskip0.4cm}\includegraphics[width=0.84\linewidth]{figures/fig_ridge.pdf}}
+\figcap{(a) $\lVert G_{k+1\to N}\rVert$ for an error made at step $k$: median $\approx2$, 99th percentile
+20--45 early on; Eq.~(1) assumes 1. (b) Each sample is a single point of the plane; grey squares: where the data
+lie; navy: one sample from $x_k$ ($t_k=0.2$) to $x_N$. The same error $h\,e_k$ (orange, enlarged) leaves a
+sample in a valley unchanged and splits a sample on a ridge between two squares.}\label{fig:amp}
+
 \vskip0.15cm
-\tabcap{Samples for which the certificate holds (oracle, exact errors). DDPM weights $K_t=1/\sqrt{\alpha_t}>1$
-over-count propagation 5--25$\times$, hiding most failures.}\label{tab:valid}
+\tabcap{Samples for which the certificate holds (oracle, exact errors). DDPM weights over-count propagation
+5--25$\times$, which hides most failures.}\label{tab:valid}\vskip0.12cm
 \centering
 \begin{tabular}{l c c}
 \toprule

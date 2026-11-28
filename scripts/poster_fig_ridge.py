@@ -141,7 +141,7 @@ def draw(layout, paths, squares, amp, ratio, valley, ridge, centres, half):
                     fontsize=L["label"], color=NAVY)
         ax.annotate(r"$x_N$", p[-1], textcoords="offset points", xytext=xn_off, ha="left", va="center",
                     fontsize=L["label"], color=NAVY)
-        title = (rf"{tag} {name}:  " if full_ else f"{name.split()[-1]}:  ") + rf"$\Vert G_{{k+1\to N}}\Vert = {amp[i]:.1f}$"
+        title = (rf"{name}:  " if full_ else f"{name.split()[-1]}:  ") + rf"$\Vert G_{{k+1\to N}}\Vert = {amp[i]:.1f}$"
         ax.set_title(title, loc="left", fontsize=L["title"], linespacing=1.15)
         box = (rf"$\max\,\Vert\Delta_N\Vert\,/\,\Vert h\,e_k\Vert = {ratio[i]:.1f}$" if full_
                else rf"$\Vert\Delta_N\Vert \leq {ratio[i]:.1f}\,\Vert h\,e_k\Vert$")
