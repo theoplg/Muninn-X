@@ -54,3 +54,34 @@ def maze_condition_indices(H, dim=6, start_dims=(0, 1, 2, 3), goal_dims=(0, 1)):
     """Flat indices of the start state (first time step) and the goal position (last time step) for a
     (H, dim) trajectory flattened row-major."""
     return [d for d in start_dims] + [(H - 1) * dim + d for d in goal_dims]
+
+
+class FrozenCondSolver:
+    """Wraps a solver for conditional flat states [plan (Dx), condition]: the base update acts on the plan
+    coordinates only and the condition coordinates are copied unchanged.
+
+    Needed for VP samplers (DDPM / DDIM): their update rescales the state and adds noise, so the condition
+    cannot ride along as "coordinates with zero output" the way it does with Euler on a velocity field.
+    Exposes the base solver's coefficients (coeffs, eps_coef, t, dt), so Muninn's sensitivity weights are
+    unchanged.
+    """
+
+    def __init__(self, base, Dx):
+        self.base, self.Dx = base, Dx
+        self.n_steps, self.ts = base.n_steps, base.ts
+
+    def t(self, k):
+        return self.base.t(k)
+
+    def dt(self, k):
+        return self.base.dt(k)
+
+    def coeffs(self, k):
+        return self.base.coeffs(k)
+
+    def eps_coef(self, k):
+        return self.base.eps_coef(k) if hasattr(self.base, "eps_coef") else self.base.dt(k)
+
+    def step(self, x, out, k):
+        y = self.base.step(x[:, : self.Dx], out[:, : self.Dx], k)
+        return torch.cat([y, x[:, self.Dx:]], dim=1)

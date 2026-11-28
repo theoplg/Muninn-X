@@ -35,7 +35,7 @@ def ddpm_loss(model, x0, abar, generator=None):
     B = x0.shape[0]
     t = torch.randint(1, T + 1, (B,), device=x0.device, generator=generator)
     eps = torch.randn(x0.shape, device=x0.device, generator=generator)
-    ab = abar.to(x0.device, torch.float32)[t][:, None]
+    ab = abar.to(x0.device, torch.float32)[t].view(B, *[1] * (x0.ndim - 1))  # broadcast over any sample shape
     x_t = ab.sqrt() * x0 + (1 - ab).sqrt() * eps
     return torch.nn.functional.mse_loss(model(x_t, t.float() / T), eps)
 

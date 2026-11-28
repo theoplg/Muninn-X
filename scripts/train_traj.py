@@ -2,6 +2,7 @@
 
     python scripts/train_traj.py --arch unet
     python scripts/train_traj.py --arch maze_unet --dataset maze-umaze --batch 1024 --iters 60000
+    python scripts/train_traj.py --arch maze_unet --dataset maze-umaze --cond --objective ddpm ...   # VP model
 """
 import argparse
 import copy
@@ -12,6 +13,7 @@ import torch
 
 from muninnx.data.maze2d import CONTEXT_DIM, Maze2DWindows, window_context
 from muninnx.data.traj2d import sample_traj
+from muninnx.diffusion.ddpm import cosine_alphabar, ddpm_loss
 from muninnx.fm.loss import fm_loss
 from muninnx.models.traj_backbones import ARCHS
 from muninnx.utils.misc import get_device, save_checkpoint, seed_all
@@ -39,6 +41,9 @@ def main():
     p.add_argument("--ema", type=float, default=0.0, help="EMA decay of the saved weights (0 = no EMA; Diffuser uses ~0.995-0.999)")
     p.add_argument("--t-scale", type=float, default=None, help="time-embedding frequency scale (maze_unet; default 1000)")
     p.add_argument("--no-bf16", action="store_true")
+    p.add_argument("--objective", choices=["fm", "ddpm"], default="fm",
+                   help="fm: flow-matching velocity; ddpm: VP epsilon-prediction (cosine schedule, --T steps)")
+    p.add_argument("--T", type=int, default=100, help="number of diffusion steps for --objective ddpm")
     p.add_argument("--out", default=None)
     args = p.parse_args()
 
@@ -79,16 +84,20 @@ def main():
     default_dir = "runs/traj_toy" if args.dataset == "traj2d" else f"runs/{args.dataset.replace('-', '2d_')}"
     out = args.out or f"{default_dir}/{args.arch}/model.pt"
     ckpt_cfg = {"model": model_cfg, "arch": args.arch, "dataset": args.dataset, "data_stats": data_stats,
-                "args": vars(args), "n_params": n_params, "ema": args.ema}
+                "args": vars(args), "n_params": n_params, "ema": args.ema, "objective": args.objective}
+    if args.objective == "ddpm":
+        abar = cosine_alphabar(args.T)
+        ckpt_cfg.update(T=args.T, schedule="cosine")
+    loss_fn = (lambda f, x1: fm_loss(f, x1)) if args.objective == "fm" else (lambda f, x1: ddpm_loss(f, x1, abar))
     t0 = time.time()
     for it in range(1, args.iters + 1):
         x1 = draw(args.batch)
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=not args.no_bf16):  # training only; eval is fp32
             if args.cond:
                 c = window_context(x1)
-                loss = fm_loss(lambda x, t: net(x, t, c), x1)
+                loss = loss_fn(lambda x, t: net(x, t, c), x1)
             else:
-                loss = fm_loss(net, x1)
+                loss = loss_fn(net, x1)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

@@ -1,0 +1,108 @@
+{
+  "args": {
+    "ckpt": "runs/maze2d_umaze/maze_unet_vp/model.pt",
+    "samplers": [
+      "ddpm"
+    ],
+    "reuse": [
+      0.25,
+      0.5
+    ],
+    "n_oracle": 4000,
+    "n_bisect": 1000,
+    "n_fit": 2000,
+    "n_test": 20000,
+    "chunk": 2000,
+    "alpha": 0.05,
+    "max_lag": 10,
+    "forbid": 5,
+    "seed": 0,
+    "device": "auto"
+  },
+  "model": "maze-umaze_maze_unet_cond",
+  "family": "VP",
+  "rows": [
+    {
+      "sampler": "ddpm",
+      "reuse_target": 0.25,
+      "eta": 65.53653826980309,
+      "n_oracle": 4000,
+      "oracle": {
+        "reuse_mean": 25.05350112915039,
+        "d_mean": 1.1352119445800781,
+        "holds_paper": {
+          "frac": 1.0,
+          "ci": [
+            0.9990405214831674,
+            0.9999999999999999
+          ]
+        },
+        "ratio_paper": {
+          "median": 0.016077619045972824,
+          "p99": 0.034045372158288956
+        },
+        "holds_exact": {
+          "frac": 1.0,
+          "ci": [
+            0.9990405214831674,
+            0.9999999999999999
+          ]
+        },
+        "propagation_over_paper": {
+          "median": 0.04354676604270935,
+          "p99": 0.11996155977249146
+        },
+        "telescoping_residual_max": 0.0007104463875293732
+      },
+      "muninn": {
+        "nfe": 83.63634490966797,
+        "frac": 0.0,
+        "ci": [
+          0.0,
+          0.00019204311235897808
+        ]
+      }
+    },
+    {
+      "sampler": "ddpm",
+      "reuse_target": 0.5,
+      "eta": 69.04304093158079,
+      "n_oracle": 4000,
+      "oracle": {
+        "reuse_mean": 50.30050277709961,
+        "d_mean": 1.110227108001709,
+        "holds_paper": {
+          "frac": 1.0,
+          "ci": [
+            0.9990405214831674,
+            0.9999999999999999
+          ]
+        },
+        "ratio_paper": {
+          "median": 0.01497664861381054,
+          "p99": 0.032152142375707626
+        },
+        "holds_exact": {
+          "frac": 1.0,
+          "ci": [
+            0.9990405214831674,
+            0.9999999999999999
+          ]
+        },
+        "propagation_over_paper": {
+          "median": 0.049976084381341934,
+          "p99": 0.13995389640331268
+        },
+        "telescoping_residual_max": 0.0004977259086444974
+      },
+      "muninn": {
+        "nfe": 79.35299682617188,
+        "frac": 0.0,
+        "ci": [
+          0.0,
+          0.00019204311235897808
+        ]
+      }
+    }
+  ]
+}
