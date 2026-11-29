@@ -133,7 +133,12 @@ error $\lVert e_k\rVert$, as long as the total stays below a budget~$\eta$ (Fig.
 \end{minipage}
 
 \vskip0.3cm
-\textbf{Claimed certificate.} The plan with skips, $\tilde x_N$, stays close to the full plan $x_N$:
+\textbf{Claimed certificate.} With the same noise, the gap $\Delta_k=x_k-\tilde x_k$ between the full chain
+and the chain with skips is bounded step by step,
+\begin{equation}
+  \lVert\Delta_{k+1}\rVert\;\le\;\lvert a_k\rvert\,\lVert\Delta_k\rVert+\lvert b_k\rvert\,\lVert e_k\rVert ,
+\end{equation}
+which, unrolled, keeps the plan with skips $\tilde x_N$ close to the full plan $x_N$:
 \begin{equation}
   d(x_N,\tilde x_N)\;\le\;\sum_{k\ \text{reused}}L_k\,\lVert e_k\rVert\;\le\;\eta,
   \qquad L_k=\lvert b_k\rvert\prod_{j>k}\lvert a_j\rvert ,
@@ -148,8 +153,7 @@ $7.7\times$ fewer NFE.
   colbacktitle=flaw, coltitle=white, toptitle=0.1cm, bottomtitle=0.1cm]
 {\color{flaw}\bfseries Found with flow matching, but not specific to it: the same step fails with DDPM and
 DDIM, the samplers the paper targets.}\par
-Full chain $x_k$, chain with skips $\tilde x_k$, same noise, gap $\Delta_k=x_k-\tilde x_k$. To bound
-$\Delta_{k+1}$, the paper replaces $f_\theta(x_k)-\tilde u_k$ by the reuse error $e_k$. But
+To get (1), the paper replaces $f_\theta(x_k)-\tilde u_k$ by the reuse error $e_k$. But
 \begin{equation}
   f_\theta(x_k)-\tilde u_k
   =\ubr{\color{flaw}f_\theta(x_k)-f_\theta(\tilde x_k)}{9.6cm}{\color{flaw}\textbf{dropped}: the network
@@ -169,41 +173,43 @@ where it is called.
 \end{tcolorbox}
 
 \vskip0.3cm
-\tabcap{\textbf{Oracle test}: Muninn's rule fed the \emph{exact} reuse errors (mean of 25\% and 50\% of steps
-reused; none in the first and last 10, as in the paper). \emph{Steps}: steps where the one-step inequality fails.
-\emph{Final}: samples where~(1) holds. \emph{Propagation$/L_k$}: true growth of an error over the paper's
-weight. Underlined: the paper's claim fails.}\label{tab:valid}
-\centering\small
+\tabcap{\textbf{Oracle test of (1) and (2).} Muninn's own rule chooses the steps to reuse, but is fed the
+\emph{exact} reuse errors $e_k$, with a budget set so that 25\%, then 50\% of the steps are reused (none in the
+first and last 10, as in the paper); each cell is the mean of the two runs. With exact errors, both inequalities
+should always hold. (1): share of steps where it holds; (2): share of samples where it holds.
+\emph{Propagation$/L_k$}: true growth of a reuse error over the paper's weight $L_k$. Underlined: the claim
+fails.}\label{tab:valid}
+\centering\footnotesize
 \begin{tabular}{l l c c c c}
 \toprule
- & & one-step & final & \multicolumn{2}{c}{propagation$/L_k$}\\
+ & & (1) holds & (2) holds & \multicolumn{2}{c}{propagation$/L_k$}\\
 \cmidrule(lr){5-6}
-sampler & data & bound fails & (1) holds & median & p99\\
+sampler & data & (steps) & (samples) & median & p99\\
 \midrule
-FM + Euler & checkerboard & \bad{68\%} & \bad{20\%} & \bad{1.6} & \bad{13}\\
-FM + Euler & 8 Gaussians & \bad{40\%} & \bad{86\%} & 0.82 & \bad{1.9}\\
-FM + Euler & U-maze planner & \bad{51\%} & \bad{36\%} & \bad{1.7} & \bad{37}\\
+FM + Euler & checkerboard & \bad{32\%} & \bad{20\%} & \bad{1.6} & \bad{13}\\
+FM + Euler & 8 Gaussians & \bad{60\%} & \bad{86\%} & 0.82 & \bad{1.9}\\
+FM + Euler & U-maze planner & \bad{49\%} & \bad{36\%} & \bad{1.7} & \bad{37}\\
 \midrule
-VP + DDIM & checkerboard & \bad{11\%} & \bad{94\%} & 0.40 & \bad{3.8}\\
-VP + DDIM & 8 Gaussians & \bad{2\%} & \bad{99.96\%} & 0.20 & 0.73\\
+VP + DDIM & checkerboard & \bad{89\%} & \bad{94\%} & 0.40 & \bad{3.8}\\
+VP + DDIM & 8 Gaussians & \bad{98\%} & \bad{99.96\%} & 0.20 & 0.73\\
 \midrule
-VP + DDPM & checkerboard & \bad{21\%} & 100\% & 0.24 & \bad{1.3}\\
-VP + DDPM & 8 Gaussians & \bad{23\%} & \bad{98\%} & 0.22 & \bad{2.0}\\
-VP + DDPM & U-maze planner & \bad{16\%} & 100\% & 0.06 & 0.28\\
+VP + DDPM & checkerboard & \bad{79\%} & 100\% & 0.24 & \bad{1.3}\\
+VP + DDPM & 8 Gaussians & \bad{77\%} & \bad{98\%} & 0.22 & \bad{2.0}\\
+VP + DDPM & U-maze planner & \bad{84\%} & 100\% & 0.06 & 0.28\\
 \bottomrule
 \end{tabular}
-\par\raggedright\vskip0.25cm
+\par\raggedright\small\vskip0.25cm
 \textbf{Why DDPM mostly passes.} Its constants $\lvert a_j\rvert=1/\sqrt{\alpha_j}>1$ over-charge growth
-4--17$\times$ (median): this absorbs most step failures but makes the bound 10--56$\times$ too loose.
+4--17$\times$ (median), absorbing most step failures but making the bound 10--56$\times$ too loose.
 FM + Euler has no margin ($a_j=1$): the excesses add up over tens of steps.\par
 \textbf{Deployed Muninn}, which estimates the errors with its probe, mostly stays within $\alpha$, using
 79--98 of 100 calls, but exceeds it with FM: checkerboard 5.9\% [5.4, 6.3] $>5\%$ (paper's setting), U-maze planner 8--10\% at
 $\eta=0.1$--$0.2$ (3 seeds).
 
 \vskip0.2cm
-\centerline{\includegraphics[width=0.68\linewidth]{figures/fig_ridge.pdf}}
-\figcap{\textbf{Where errors grow} (FM, checkerboard): one sample from $t=0.2$ (navy), and with a small error
-(orange). In a valley the error is forgotten; on a ridge, where the endpoint is undecided, it grows $14\times$.}\label{fig:amp}
+\centerline{\includegraphics[width=0.5\linewidth]{figures/fig_ridge.pdf}}
+\figcap{\textbf{Where errors grow} (FM, checkerboard): a small error (orange) is forgotten in a valley but grows
+$14\times$ on a ridge, where the endpoint is undecided.}\label{fig:amp}
 
 \end{minipage}%
 \hskip\colgap
