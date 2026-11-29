@@ -102,8 +102,8 @@ calls, and certifies that the plan barely changes.
   \item {\color{flaw}\bfseries Its proof has a wrong step}: it ignores how the network reacts to errors made
     earlier in the chain. {\bfseries Checked step by step, this step fails with DDPM, DDIM and flow matching
     (FM)~[2].}
-  \item \textbf{Oracle test}, Muninn fed the exact reuse errors: with FM the final bound fails for 12--79\% of
-    toy samples and \textbf{58--71\% of our Maze2D plans}; up to 7\% with DDIM, 0--4\% with DDPM. The
+  \item \textbf{Oracle test}, Muninn fed the exact reuse errors: with FM the final bound fails for 14--80\% of
+    toy samples and \textbf{64\% of our Maze2D plans}; up to 6\% with DDIM, 0--2\% with DDPM. The
     \emph{deployed} Muninn only estimates these errors and skips few steps: it mostly stays within its risk level.
   \item \textbf{Fix:} certify the final plan directly, by testing it on calibration plans. Valid for any sampler.
   \item With the same guarantee, a plain second-order solver needs \textbf{6--9$\times$ fewer calls} than our
@@ -176,25 +176,25 @@ weight. Underlined: the paper's claim fails.}\label{tab:valid}
 \centering\small
 \begin{tabular}{l l c c c c}
 \toprule
- & & steps & final & \multicolumn{2}{c}{propagation$/L_k$}\\
+ & & one-step & final & \multicolumn{2}{c}{propagation$/L_k$}\\
 \cmidrule(lr){5-6}
-sampler & data & (1) fails & (1) holds & median & p99\\
+sampler & data & bound fails & (1) holds & median & p99\\
 \midrule
-FM + Euler & checkerboard & \bad{65\%} & \bad{20\%} & \bad{1.6} & \bad{13}\\
-FM + Euler & 8 Gaussians & \bad{38\%} & \bad{86\%} & 0.82 & \bad{1.9}\\
-FM + Euler & U-maze planner & -- & -- & -- & --\\  % missing runs/maze2d_umaze/maze_unet_cond/e20_forbid10/results.json
+FM + Euler & checkerboard & \bad{68\%} & \bad{20\%} & \bad{1.6} & \bad{13}\\
+FM + Euler & 8 Gaussians & \bad{40\%} & \bad{86\%} & 0.82 & \bad{1.9}\\
+FM + Euler & U-maze planner & \bad{51\%} & \bad{36\%} & \bad{1.7} & \bad{37}\\
 \midrule
 VP + DDIM & checkerboard & \bad{11\%} & \bad{94\%} & 0.40 & \bad{3.8}\\
 VP + DDIM & 8 Gaussians & \bad{2\%} & \bad{99.96\%} & 0.20 & 0.73\\
 \midrule
-VP + DDPM & checkerboard & \bad{19\%} & 100\% & 0.24 & \bad{1.3}\\
+VP + DDPM & checkerboard & \bad{21\%} & 100\% & 0.24 & \bad{1.3}\\
 VP + DDPM & 8 Gaussians & \bad{23\%} & \bad{98\%} & 0.22 & \bad{2.0}\\
-VP + DDPM & U-maze planner & -- & -- & -- & --\\  % missing runs/maze2d_umaze/maze_unet_vp/e20_forbid10/results.json
+VP + DDPM & U-maze planner & \bad{16\%} & 100\% & 0.06 & 0.28\\
 \bottomrule
 \end{tabular}
 \par\raggedright\vskip0.25cm
-\textbf{Why DDPM passes.} Its constants $\lvert a_j\rvert=1/\sqrt{\alpha_j}>1$ over-charge growth 7--25$\times$
-(median): this absorbs the step failures (about 1\% each) but makes the bound 13--67$\times$ too loose.
+\textbf{Why DDPM mostly passes.} Its constants $\lvert a_j\rvert=1/\sqrt{\alpha_j}>1$ over-charge growth
+4--17$\times$ (median): this absorbs most step failures but makes the bound 10--56$\times$ too loose.
 FM + Euler has no margin ($a_j=1$): the excesses add up over tens of steps.\par
 \textbf{Deployed Muninn}, which estimates the errors with its probe, mostly stays within $\alpha$, using
 79--98 of 100 calls, but exceeds it with FM: checkerboard 5.9\% [5.4, 6.3] $>5\%$ (paper's setting), U-maze planner 8--10\% at
