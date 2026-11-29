@@ -23,7 +23,9 @@ budget eta_r giving that level is found by bisection, since eta means different 
    propagation over the paper's weights: > 1 the paper under-counts, < 1 it has slack).
 2. Real Muninn (probe + split-conformal U(s) at level alpha / |T_cache|, the paper's weights, budget eta_r):
    failure rate P(d > eta_r) on fresh test samples vs the promised alpha, with its NFE.
-Writes <ckpt dir>/e20/results.json.
+Writes <ckpt dir>/e20/results.json, or --out. The paper forbids reuse in the first and last ceil(0.1 T) = 10 steps
+(appendix Eq. 87); the default here is 5 (our controller since E0); --forbid 10 --out <ckpt dir>/e20_forbid10/results.json
+reproduces the paper's setting.
 """
 import argparse
 import math
@@ -176,6 +178,7 @@ def main():
     p.add_argument("--forbid", type=int, default=5)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--device", default="auto")
+    p.add_argument("--out", default=None, help="default: <ckpt dir>/e20/results.json")
     args = p.parse_args()
 
     torch.backends.cudnn.allow_tf32 = False      # finite-difference JVPs need full fp32
@@ -243,7 +246,7 @@ def main():
                   f"{o['telescoping_residual_max']:.1e}) | real Muninn: NFE {m['nfe']:.1f}, P(d > eta) "
                   f"{m['frac']:.4f} [{m['ci'][0]:.4f}, {m['ci'][1]:.4f}]", flush=True)
 
-    out = Path(args.ckpt).parent / "e20" / "results.json"
+    out = Path(args.out or Path(args.ckpt).parent / "e20" / "results.json")
     save_json(res, out)
     print(f"wrote {out}")
 

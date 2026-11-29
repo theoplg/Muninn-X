@@ -1,0 +1,89 @@
+{
+ "model": "toy_checkerboard",
+ "family": "FM",
+ "forbid": 5,
+ "n": 5000,
+ "rows": [
+  {
+   "sampler": "euler",
+   "reuse_target": 0.25,
+   "eta": 0.07628441122802038,
+   "reuse_mean": 25.047000885009766,
+   "final_holds": 0.2101999968290329,
+   "final_holds_e20": 0.213,
+   "unrolled_vs_paper_max_rel": 4.7029419473513696e-07,
+   "active_steps_mean": 94.0,
+   "local": {
+    "samples_with_any": 0.9883999824523926,
+    "steps_per_sample_mean": 61.61859893798828,
+    "steps_per_sample_median": 71.0,
+    "steps_per_sample_p90": 86.0,
+    "share_of_active_steps": 0.6555170212765957,
+    "share_recompute_steps": 0.6978514145211785,
+    "share_reuse_steps": 0.5323657836736391,
+    "excess_1pct": {
+     "samples_with_any": 0.9261999726295471,
+     "steps_per_sample_mean": 29.152599334716797,
+     "steps_per_sample_median": 27.0,
+     "share_recompute_steps": 0.3456606578702843,
+     "share_reuse_steps": 0.20678670936083504
+    },
+    "excess_10pct": {
+     "samples_with_any": 0.004800000227987766,
+     "steps_per_sample_mean": 0.04340000078082085,
+     "steps_per_sample_median": 0.0
+    },
+    "max_ratio_median": 1.0137057304382324
+   },
+   "running": {
+    "samples_with_any": 0.8414000272750854,
+    "steps_per_sample_mean": 58.93960189819336,
+    "steps_per_sample_median": 78.0,
+    "steps_per_sample_p90": 84.0,
+    "share_of_active_steps": 0.6270170212765958,
+    "final_ok_but_broken_before": 0.051600001752376556
+   }
+  },
+  {
+   "sampler": "euler",
+   "reuse_target": 0.5,
+   "eta": 0.16958456808936273,
+   "reuse_mean": 50.08919906616211,
+   "final_holds": 0.21160000562667847,
+   "final_holds_e20": 0.21,
+   "unrolled_vs_paper_max_rel": 6.668699976118156e-07,
+   "active_steps_mean": 94.0,
+   "local": {
+    "samples_with_any": 0.9936000108718872,
+    "steps_per_sample_mean": 59.76639938354492,
+    "steps_per_sample_median": 66.0,
+    "steps_per_sample_p90": 85.0,
+    "share_of_active_steps": 0.6358127659574468,
+    "share_recompute_steps": 0.6517719568567026,
+    "share_reuse_steps": 0.6212119977510329,
+    "excess_1pct": {
+     "samples_with_any": 0.9348000288009644,
+     "steps_per_sample_mean": 28.04599952697754,
+     "steps_per_sample_median": 27.0,
+     "share_recompute_steps": 0.3381102095709718,
+     "share_reuse_steps": 0.2619965287680386
+    },
+    "excess_10pct": {
+     "samples_with_any": 0.00039999998989515007,
+     "steps_per_sample_mean": 0.0012000000569969416,
+     "steps_per_sample_median": 0.0
+    },
+    "max_ratio_median": 1.0147438049316406
+   },
+   "running": {
+    "samples_with_any": 0.8564000129699707,
+    "steps_per_sample_mean": 58.805999755859375,
+    "steps_per_sample_median": 78.0,
+    "steps_per_sample_p90": 84.0,
+    "share_of_active_steps": 0.6255957446808511,
+    "final_ok_but_broken_before": 0.06800000369548798
+   }
+  }
+ ],
+ "double": true
+}

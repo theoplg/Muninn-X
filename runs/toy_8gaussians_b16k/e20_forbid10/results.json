@@ -1,0 +1,106 @@
+{
+  "args": {
+    "ckpt": "/private/tmp/claude-501/-Users-theopalagi-Documents-MVA-robotics-Muninn-X/4839a34b-82b0-4d45-8dad-293fa6351530/scratchpad/e20check/f10/toy_8gaussians_b16k/model.pt",
+    "samplers": null,
+    "reuse": [
+      0.25,
+      0.5
+    ],
+    "n_oracle": 5000,
+    "n_bisect": 1000,
+    "n_fit": 2000,
+    "n_test": 10000,
+    "chunk": 1000,
+    "alpha": 0.05,
+    "max_lag": 10,
+    "forbid": 10,
+    "seed": 0,
+    "device": "auto"
+  },
+  "model": "toy_8gaussians",
+  "family": "FM",
+  "rows": [
+    {
+      "sampler": "euler",
+      "reuse_target": 0.25,
+      "eta": 0.14320971510472835,
+      "n_oracle": 5000,
+      "oracle": {
+        "reuse_mean": 24.863800048828125,
+        "d_mean": 0.12200671434402466,
+        "holds_paper": {
+          "frac": 0.8502,
+          "ci": [
+            0.8400392065739711,
+            0.8598230752376673
+          ]
+        },
+        "ratio_paper": {
+          "median": 0.7734971046447754,
+          "p99": 1.9570025205612183
+        },
+        "holds_exact": {
+          "frac": 1.0,
+          "ci": [
+            0.9992322698624194,
+            1.0
+          ]
+        },
+        "propagation_over_paper": {
+          "median": 0.7796498537063599,
+          "p99": 2.113408327102661
+        },
+        "telescoping_residual_max": 0.0003031094674952328
+      },
+      "muninn": {
+        "nfe": 91.9990005493164,
+        "frac": 0.0,
+        "ci": [
+          0.0,
+          0.00038401247776654115
+        ]
+      }
+    },
+    {
+      "sampler": "euler",
+      "reuse_target": 0.5,
+      "eta": 0.23477209571565702,
+      "n_oracle": 5000,
+      "oracle": {
+        "reuse_mean": 50.325599670410156,
+        "d_mean": 0.2007749229669571,
+        "holds_paper": {
+          "frac": 0.8686,
+          "ci": [
+            0.8589519613917754,
+            0.8776820679508003
+          ]
+        },
+        "ratio_paper": {
+          "median": 0.7917536497116089,
+          "p99": 1.5896731615066528
+        },
+        "holds_exact": {
+          "frac": 1.0,
+          "ci": [
+            0.9992322698624194,
+            1.0
+          ]
+        },
+        "propagation_over_paper": {
+          "median": 0.8649103045463562,
+          "p99": 1.7632300853729248
+        },
+        "telescoping_residual_max": 0.00017039573867805302
+      },
+      "muninn": {
+        "nfe": 87.72830200195312,
+        "frac": 0.0,
+        "ci": [
+          0.0,
+          0.00038401247776654115
+        ]
+      }
+    }
+  ]
+}
