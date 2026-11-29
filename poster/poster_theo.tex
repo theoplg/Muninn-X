@@ -57,7 +57,7 @@
   minimum height=#2, text width=\dimexpr#1-1.0cm\relax, align=left, inner sep=0.45cm]
   {{\small\sffamily\bfseries\color{orange} Figure to produce.}\ {\small #3}\\[0.15cm]{\footnotesize\color{ink2}\textbf{How:} #4}};}}
 % a violated value in Table 1
-\newcommand{\bad}[1]{{\color{flaw}\bfseries #1}}
+\newcommand{\bad}[1]{\underline{#1}}
 % labelled underbrace with a fixed-width label
 \newcommand{\ubr}[3]{\underbrace{#1}_{\parbox{#2}{\centering\small #3}}}
 
@@ -106,7 +106,7 @@ calls, and certifies that the plan barely changes.
     toy samples and \textbf{58--71\% of our Maze2D plans}; up to 7\% with DDIM, 0--4\% with DDPM. The
     \emph{deployed} Muninn only estimates these errors and skips few steps: it mostly stays within its risk level.
   \item \textbf{Fix:} certify the final plan directly, by testing it on calibration plans. Valid for any sampler.
-  \item With the same guarantee, a plain second-order solver needs \textbf{5--9$\times$ fewer calls} than our
+  \item With the same guarantee, a plain second-order solver needs \textbf{6--9$\times$ fewer calls} than our
     Muninn re-implementation; our adaptive sampler saves only 1.2--1.3$\times$ more.
 \end{enumerate}
 \end{tcolorbox}
@@ -171,25 +171,25 @@ where it is called.
 \vskip0.3cm
 \tabcap{\textbf{Oracle test}: Muninn's rule fed the \emph{exact} reuse errors (extra network calls, 25--50\%
 of steps reused), so its inequalities should always hold. \emph{Steps}: share of steps where the one-step
-inequality fails. \emph{Final}: samples where~(1) holds; reuse forbidden in the first and last 5 steps (ours)
-or 10 (paper).}\label{tab:valid}
+inequality fails. \emph{Final}: samples where~(1) holds. \emph{Propagation$/L_k$}: true growth of a reuse error
+over the paper's weight, $>1$: weight too small. Reuse forbidden in the first and last 10 steps, as in the
+paper. Underlined: the paper's claim fails.}\label{tab:valid}
 \centering\small
 \begin{tabular}{l l c c c}
 \toprule
- & & steps & \multicolumn{2}{c}{final: (1) holds}\\
-\cmidrule(lr){4-5}
-sampler & data & (1) fails & 5 steps & 10 (paper)\\
+ & & steps & final & propagation$/L_k$\\
+sampler & data & (1) fails & (1) holds & median $\cdot$ p99\\
 \midrule
-FM + Euler & checkerboard & \bad{64--66\%} & \bad{21\%} & \bad{20--21\%}\\
-FM + Euler & 8 Gaussians & \bad{38--39\%} & \bad{84--88\%} & \bad{85--87\%}\\
-FM + Euler & U-maze planner & n/a & \bad{29--42\%} & n/a\\
+FM + Euler & checkerboard & \bad{64--66\%} & \bad{20--21\%} & \bad{1.6} $\cdot$ \bad{11--16}\\
+FM + Euler & 8 Gaussians & \bad{38--39\%} & \bad{85--87\%} & 0.8 $\cdot$ \bad{1.8--2.1}\\
+FM + Euler & U-maze planner & TODO & TODO & TODO\\
 \midrule
-VP + DDIM & checkerboard & \bad{11\%} & \bad{94--96\%} & \bad{93--95\%}\\
-VP + DDIM & 8 Gaussians & \bad{2\%} & \bad{99.98\%} & 100\%\\
+VP + DDIM & checkerboard & \bad{11\%} & \bad{93--95\%} & 0.35--0.44 $\cdot$ \bad{3.7--3.9}\\
+VP + DDIM & 8 Gaussians & \bad{2\%} & \bad{99.96\%} & 0.18--0.23 $\cdot$ 0.72--0.75\\
 \midrule
-VP + DDPM & checkerboard & \bad{17--21\%} & 100\% & 100\%\\
-VP + DDPM & 8 Gaussians & \bad{21--25\%} & 100\% & \bad{96--99\%}\\
-VP + DDPM & U-maze planner & n/a & 100\% & n/a\\
+VP + DDPM & checkerboard & \bad{17--21\%} & 100\% & 0.20--0.29 $\cdot$ \bad{1.3--1.4}\\
+VP + DDPM & 8 Gaussians & \bad{21--25\%} & \bad{96--99\%} & 0.15--0.30 $\cdot$ \bad{2.0--2.1}\\
+VP + DDPM & U-maze planner & TODO & TODO & TODO\\
 \bottomrule
 \end{tabular}
 \par\raggedright\vskip0.25cm
@@ -197,7 +197,8 @@ VP + DDPM & U-maze planner & n/a & 100\% & n/a\\
 (median): this absorbs the step failures (about 1\% each) but makes the bound 13--67$\times$ too loose.
 FM + Euler has no margin ($a_j=1$): the excesses add up over tens of steps.\par
 \textbf{Deployed Muninn}, which estimates the errors with its probe, mostly stays within $\alpha$, using
-79--98 of 100 calls, but exceeds it on FM checkerboard: 5.9\% [5.4, 6.3] $>5\%$ (paper's setting).
+79--98 of 100 calls, but exceeds it with FM: checkerboard 5.9\% [5.4, 6.3] $>5\%$ (paper's setting), U-maze planner 8--10\% at
+$\eta=0.1$--$0.2$ (3 seeds).
 
 \vskip0.2cm
 \centerline{\includegraphics[width=0.74\linewidth]{figures/fig_ridge.pdf}}
@@ -277,56 +278,58 @@ No Lipschitz constant needed, and every sampler gets the same guarantee.
 \begin{minipage}[t]{0.47\linewidth}\vspace{0pt}\raggedright
 \textbf{Setup.} D4RL Maze2D U-maze~[5]: plans of 128 steps (position, velocity, action) for a start and a
 goal. Diffuser-style U-Net~[3] trained with FM. Certified on 4000 calibration and tested on 20\,000 plans,
-$\alpha=\delta=0.05$.
+$\alpha=\delta=0.05$, 3 seeds.
+{\small\textbf{Limitations.} One maze and backbone; closeness to the plan, not task success.\par}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.2\linewidth}\vspace{0pt}\centering
 \includegraphics[width=\linewidth]{figures/fig_maze.pdf}
 \figcap{Sampled plans.}\label{fig:maze}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.29\linewidth}\vspace{0pt}
-\placeholder{\linewidth}{7.6cm}{Same contexts: exact, certified Muninn, AB2, ours, with NFE and $d$.}{sample
+\placeholder{\linewidth}{6.2cm}{Same contexts: exact, certified Muninn, AB2, ours, with NFE and $d$.}{sample
 each certified setting (\texttt{certified\_compare/}, \texttt{e19/}) on 3--4 contexts.}
 \end{minipage}
 
-\vskip0.15cm
+\vskip0.05cm
 \begin{minipage}[t]{0.49\linewidth}\vspace{0pt}\centering
-\includegraphics[width=\linewidth]{figures/fig_e18.pdf}\\[-0.05cm]{\small(a) Muninn vs uniform steps}
+\includegraphics[width=0.93\linewidth]{figures/fig_e22a_theo.pdf}\\[-0.05cm]{\small(a) Muninn vs uniform steps}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\linewidth}\vspace{0pt}\centering
-\includegraphics[width=\linewidth]{figures/fig_e19_theo.pdf}\\[-0.05cm]{\small(b) ours vs uniform AB2}
+\includegraphics[width=0.93\linewidth]{figures/fig_e22b_theo.pdf}\\[-0.05cm]{\small(b) ours vs uniform AB2}
 \end{minipage}
 \figcap{Network calls needed for the same certified guarantee $\mathbb{P}[d>\eta]\le0.05$
-(lower is better). FewSteps: fewer uniform steps. Muninn: our re-implementation. (b): mean of 3 seeds,
-band = min--max.}
+(lower is better). Mean of 3 seeds, band = min--max; labels: speed-up of AB2 over Muninn (a), of ours
+over AB2 (b).}
 
-\vskip0.15cm
-\begin{minipage}[t]{0.5\linewidth}\vspace{0pt}
-\tabcap{Certified NFE per plan.}
-\centering\small
-\begin{tabular}{r rrrr}
+\vskip0.05cm
+\tabcap{Certified NFE per plan (mean of 3 seeds; LTT, $\alpha=\delta=0.05$; bold: fewest; --: not certifiable).}
+\centering\scriptsize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{r rrrrrrr rrrrrr}
 \toprule
-$\eta$ & Euler & Muninn & AB2 & \textbf{ours}\\
+ & \multicolumn{7}{c}{FM + Euler-100: $d$ to the exact ODE} & \multicolumn{6}{c}{VP + DDPM-100: $d$ to the full chain}\\
+\cmidrule(lr){2-8}\cmidrule(lr){9-14}
+$\eta$ & Euler & Muninn & AB2 & w/o $G$ & \textbf{ours} & +probe & Muninn$^\dagger$ & static & Muninn & w/o $G$ &
+\textbf{ours} & +probe & Muninn$^\dagger$\\
 \midrule
-0.005 & -- & -- & 84.7 & \textbf{66.1}\\
-0.01  & -- & -- & 51.7 & \textbf{40.5}\\
-0.02  & 240 & -- & 33.0 & \textbf{30.3}\\
-0.05  & 95 & 99 & \textbf{20.7} & 21.7\\
-0.1   & 51 & 97 & 15.3 & \textbf{14.7}\\
-0.2   & 24 & 93 & \textbf{11.0} & 11.2\\
+0.005 & -- & -- & 84.7 & 97.3 & \textbf{66.1} & 72.5 & 100 (0.0\%) & 100 & 100 & 100 & 100 & 100 & 100 (0.0\%)\\
+0.01 & -- & -- & 51.7 & 47.3 & \textbf{40.5} & 41.6 & 99.0 (1.4\%) & 100 & \textbf{99.0} & 100 & 100 & 100 & 100 (0.0\%)\\
+0.02 & 273 & -- & 33.0 & 34.8 & \textbf{30.3} & 32.0 & 98.0 (2.2\%) & 100 & 99.0 & 94.1 & 92.9 & \textbf{89.5} & 100 (0.0\%)\\
+0.05 & 113 & -- & \textbf{20.7} & 26.5 & 21.7 & 21.8 & 95.1 (4.9\%) & 100 & 99.0 & 75.6 & \textbf{74.6} & 75.6 & 100 (0.0\%)\\
+0.1 & 57.3 & 97.1 & 15.3 & 17.8 & \textbf{14.7} & 16.7 & 90.2 (\underline{9.7\%}) & 100 & 99.0 & 64.0 & \textbf{62.9} & 64.3 & 100 (0.0\%)\\
+0.2 & 28.0 & 94.1 & \textbf{11.0} & 12.9 & 11.2 & 13.4 & 79.5 (\underline{8.5\%}) & 100 & 98.0 & 47.0 & \textbf{46.1} & 48.5 & 99.0 (0.1\%)\\
+0.5 & 9.3 & 19.9 & \textbf{6.7} & 10.0 & 10.2 & 12.3 & 47.9 (3.0\%) & 70.0 & 97.1 & 29.1 & \textbf{28.1} & 29.0 & 99.0 (0.1\%)\\
+1 & 5.0 & 19.9 & \textbf{4.3} & 10.0 & 10.2 & 12.3 & 19.9 (1.5\%) & 45.0 & 97.1 & 22.0 & \textbf{21.4} & 23.2 & 99.0 (0.1\%)\\
+2 & \textbf{2.0} & 19.9 & \textbf{2.0} & 10.0 & 10.2 & 12.3 & 19.9 (0.1\%) & 20.7 & 96.1 & \textbf{19.2} & 19.4 & 21.3 & 98.0 (0.0\%)\\
 \bottomrule
-\end{tabular}\\[0.08cm]
-{\footnotesize --: cannot be certified.\par}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.47\linewidth}\vspace{0.2cm}\raggedright
-\begin{itemize}
-  \item Muninn: only $\eta\ge0.05$, with 93--99 of 100 calls.
-  \item Uniform AB2: \textbf{5--9$\times$ fewer calls} than Muninn.
-  \item Ours: \textbf{1.28$\times$} fewer than AB2 at tight $\eta$; a tie elsewhere.
-\end{itemize}
-\vskip0.2cm
-{\small\textbf{Limitations.} One maze, one backbone; closeness to the exact plan, not task success. Our Muninn calibrates its probe
-more simply than~[1].\par}
-\end{minipage}
+\end{tabular}\par\raggedright\vskip0.08cm
+{\scriptsize Ours: AB2 grid + extrapolation (FM), Muninn's reuse (VP); skip if the predicted effect on the final
+plan is $\le\tau$. w/o $G$: predicts the error at the step only. +probe: also sees Muninn's probe. static: one call
+every $m$ steps. Test violations $\le4.8\%$. $^\dagger$Muninn's own certificate (budget $=\eta$, $d$ to the full
+chain): NFE (worst violation; \underline{$>5\%$}).\par}
+\vskip0.1cm
+{\small\textbf{Takeaways.} FM: AB2 needs \textbf{6--9$\times$ fewer calls} than Muninn; ours \textbf{1.28$\times$}
+fewer than AB2 at $\eta\le0.01$ (needs $G$). DDPM: ours \textbf{1.3--4.5$\times$} fewer than Muninn ($G$, probe: no
+gain).\par}
 
 \end{minipage}
 

@@ -254,6 +254,82 @@ def table_e19():
         print(f"eta {e:<6} AB2 {a:5.1f}  ours {o:5.1f}  speed-up {a / o:.2f}  max p_viol(ours) {p:.3f}")
 
 
+def e22_costs(root):
+    """Certified costs of the unified U-maze runs (E22): get(method, key) -> (seeds, etas) array, NaN where a seed
+    certifies nothing."""
+    R = [json.load(open(f))["results"] for f in sorted(Path(root).glob("seed*/results.json"))]
+    etas = sorted({r["eta"] for r in R[0]})
+    val = lambda Rs, m, e, key: next((r.get(key) for r in Rs if r["eta"] == e and r["method"] == m), None)
+    get = lambda m, key: np.array([[np.nan if val(Rs, m, e, key) is None else val(Rs, m, e, key) for e in etas]
+                                   for Rs in R], dtype=float)
+    return etas, get
+
+
+def _e22_panel(root, methods, ref, out, ylim, yticks, label_at, legend_loc, cross_note=False, ours=None,
+               label_xy=(6, -19), label_ha="left"):
+    """methods: (key, colour, marker, ls, label); speed-up labels = cost(ref) / cost(ours), drawn at ours
+    (default ours: "free" for FM, "gaware" for VP)."""
+    etas, get = e22_costs(root)
+    fig, ax = plt.subplots(figsize=(13.4 * CM, 6.8 * CM))
+    n_cross = 0
+    for m, c, mk, ls, lab in methods:
+        y = get(m, "cost")
+        ok = ~np.isnan(y).any(0)
+        x = np.array(etas)[ok]
+        ax.plot(x, y[:, ok].mean(0), color=c, marker=mk, ls=ls, label=lab)
+        if y.shape[0] > 1:
+            ax.fill_between(x, y[:, ok].min(0), y[:, ok].max(0), color=c, alpha=0.16, lw=0)
+        if (~ok).any():                                # one row of crosses per method, stacked
+            ax.scatter(np.array(etas)[~ok], [ylim[1] * 0.6 / 1.6 ** n_cross] * int((~ok).sum()), marker="x", s=55,
+                       color=c, lw=2, zorder=3)
+            n_cross += 1
+    ours = get(ours or ("free" if "cond" in str(root) else "gaware"), "cost").mean(0)
+    sp = get(ref, "cost").mean(0) / ours
+    for i in label_at:
+        ax.annotate(rf"${sp[i]:.2f}\times$", (etas[i], ours[i]), textcoords="offset points", xytext=label_xy,
+                    ha=label_ha, color=INK, fontsize=12.5)
+    if cross_note:
+        ax.text(etas[0] * 0.95, ylim[1] * 0.75, r"$\times$: not certifiable", color=INK2, fontsize=12, va="bottom")
+    log_eta_axis(ax, etas)
+    ax.set_ylim(*ylim)
+    ax.set_yticks(yticks, [str(t) for t in yticks]); ax.minorticks_off()
+    ax.set_xlabel(r"tolerance $\eta$")
+    ax.set_ylabel("NFE per plan")
+    ax.legend(loc=legend_loc, ncol=1, handlelength=1.8, borderaxespad=0.2)
+    style(ax)
+    fig.savefig(OUT / out)
+
+
+def fig_e22():
+    """Figure 4 from the unified U-maze runs (E22): (a) FM, (b) VP + DDPM-100, mean of 3 seeds, band = min-max."""
+    _e22_panel(UMAZE / "e22",
+               (("euler", DGRAY, "o", "--", "FewSteps, Euler"), ("muninn", AQUA, "^", "-", "Muninn [1]"),
+                ("ab2", BLUE, "s", "-", "FewSteps, AB2"), ("free", ORANGE, "o", "-", "ours (Alg. 2)")),
+               ref="ab2", out="fig_e22_fm.pdf", ylim=(1.5, 9000), yticks=[2, 5, 10, 20, 50, 100, 200],
+               label_at=[0, 1, 2], legend_loc="upper right", cross_note=True)
+    _e22_panel(Path("runs/maze2d_umaze/maze_unet_vp/e22"),
+               (("static", DGRAY, "o", "--", "static cadence"), ("muninn", AQUA, "^", "-", "Muninn [1]"),
+                ("plain", GRAY, "x", ":", r"ours without $G$"), ("gaware", ORANGE, "o", "-", "ours (G-aware)")),
+               ref="muninn", out="fig_e22_vp.pdf", ylim=(15, 130), yticks=[20, 50, 100],
+               label_at=[4, 5, 6, 7], legend_loc="lower left")
+
+
+def fig_e22_theo():
+    """Figure 4 of poster_theo.tex from the E22 FM runs (3 seeds): (a) Muninn vs uniform steps, speed-up of AB2
+    over Muninn; (b) ours vs AB2, speed-up of ours over AB2."""
+    _e22_panel(UMAZE / "e22",
+               (("muninn", AQUA, "^", "-", "Muninn [1]"), ("euler", DGRAY, "o", "--", "FewSteps, Euler"),
+                ("ab2", BLUE, "s", "-", "FewSteps, AB2")),
+               ref="muninn", ours="ab2", out="fig_e22a_theo.pdf", ylim=(1.5, 5000),
+               yticks=[2, 5, 10, 20, 50, 100, 200], label_at=[4, 5, 6], legend_loc="upper right", cross_note=True,
+               label_xy=(2, -21), label_ha="right")
+    _e22_panel(UMAZE / "e22",
+               (("ab2", BLUE, "s", "-", "FewSteps, AB2"), ("free_plain", GRAY, "x", "--", r"ours without $G$"),
+                ("free", ORANGE, "o", "-", "ours")),
+               ref="ab2", ours="free", out="fig_e22b_theo.pdf", ylim=(1.5, 130), yticks=[2, 5, 10, 20, 50, 100],
+               label_at=[0, 1, 2, 7], legend_loc="lower left")
+
+
 def main():
     from muninnx.utils.misc import get_device
     OUT.mkdir(parents=True, exist_ok=True)
@@ -265,6 +341,8 @@ def main():
     fig_e19()
     fig_e19("fig_e19_theo.pdf", "ours")
     table_e19()
+    fig_e22()
+    fig_e22_theo()
     fig_maze(dev)
     fig_amplification(dev)
     print(f"wrote {sorted(p.name for p in OUT.glob('*.pdf'))}")

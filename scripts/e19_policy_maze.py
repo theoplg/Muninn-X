@@ -17,9 +17,14 @@ Same pipeline as E10 (scripts/e10_predictability.py), through the task layer:
    (Bonferroni LTT, exact-ODE reference, alpha = 0.05), compared with certified AB2 on the same noise.
    Cost = NFE, + probe cost per extrapolated step for the probe tiers.
 The G-aware *oracle* of E9 is not run: it needs O(N^2) JVPs per decision run (one per future step).
-Writes <ckpt dir>/e19/seed<s>/results.json and e19.png.
+With --baselines (E22, the unified U-maze protocol): also uniform Euler (N') and Muninn (Euler-100, probe +
+split-conformal U(s), the paper's weights with Gamma = 1/sqrt(H); knob = budget) certified the same way, and
+every test violation rate gets a Wilson 95% CI. (Muninn under its OWN certificate is evaluated by
+scripts/e22_muninn_own.py: its guarantee is relative to the full Euler-100 chain, not to the exact ODE used here.)
+Writes <ckpt dir>/<--out>/seed<s>/results.json and e19.png (--out: e19 by default).
 """
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -32,12 +37,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from e10_predictability import ab2_states, fit_regressor, spearman  # noqa: E402
 
 from muninnx.baselines.fewsteps import bonferroni_select, sample_ab2, sample_rk4
+from muninnx.cache.calibrate import ConformalUpperBound, collect_calibration_pairs
+from muninnx.cache.controller import MuninnConfig, cache_steps, muninn_sample
+from muninnx.eval.paired import wilson_ci
+from muninnx.sampling import sample_full
+from muninnx.solvers.euler import EulerSolver
 from muninnx.cache.extrap_policy import run_extrap_ab2
 from muninnx.tasks import load_task
 from muninnx.utils.misc import get_device, save_json, seed_all
 
 TIERS = ("free", "probe_score", "probe_feat")  # "position" (the full 774-d state) is a 2D-only upper bound
 STYLE = {
+    "euler":       dict(color="#9bbbe8", marker="o", ls="--", label="certified FewSteps Euler"),
+    "muninn":      dict(color="#1baf7a", marker="v", ls="-",  label="certified Muninn (Euler-100)"),
     "ab2":         dict(color="#2a78d6", marker="o", ls="-",  label="certified FewSteps AB2"),
     "free_plain":  dict(color="#888888", marker="x", ls=":",  label="predicted h‖e‖ (not G-aware), free signals"),
     "free":        dict(color="#eb6834", marker="s", ls="-",  label="predicted G-cost: free signals"),
@@ -87,6 +99,9 @@ def main():
     p.add_argument("--delta", type=float, default=0.05)
     p.add_argument("--max-lag", type=int, default=10)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--baselines", action="store_true", help="also certified uniform Euler and Muninn (E22)")
+    p.add_argument("--forbid", type=int, default=5)
+    p.add_argument("--out", default="e19")
     p.add_argument("--device", default="auto")
     args = p.parse_args()
 
@@ -164,9 +179,23 @@ def main():
     taus = [0.0] + torch.logspace(-7, -1, 31).tolist()
     feat_of = {"free_plain": "free"}
 
+    if args.baselines:
+        mcfg = MuninnConfig(eta=0.0, alpha=args.alpha, forbid_prefix=args.forbid, forbid_suffix=args.forbid,
+                            max_lag=args.max_lag, gamma=1 / math.sqrt(task.H))
+        steps = cache_steps(N, mcfg)
+        pairs = collect_calibration_pairs(model, EulerSolver(N), task.noise(args.n_fit, dev), steps,
+                                          max_lag=args.max_lag)
+        bound = ConformalUpperBound().fit(pairs["s"], pairs["eps"], args.alpha / len(steps), seed=args.seed)
+        del pairs
+
     def run(method, prm, split):
         if method == "ab2":
             return sample_ab2(model, prm, x0[split]), float(prm)
+        if method == "euler":
+            return sample_full(model, EulerSolver(prm), x0[split]), float(prm)
+        if method == "muninn":
+            x, info = muninn_sample(model, EulerSolver(N), x0[split], bound, MuninnConfig(**{**mcfg.__dict__, "eta": prm}))
+            return x, (info["nfe"].float() + c_probe * info["reused"].sum(0).float()).mean().item()
         reg, tier = regs[method], feat_of.get(method, method)
         dec = lambda k, c: torch.exp(reg(c["feats"][tier])) <= prm
         probe = tier.startswith("probe")
@@ -176,6 +205,8 @@ def main():
 
     candidates = sorted(set(range(2, 101)) | set(range(110, 401, 10)), reverse=True)
     configs = {"ab2": candidates, "free_plain": taus, **{t: taus for t in TIERS}}
+    if args.baselines:
+        configs = {"euler": candidates, "muninn": [0.0] + torch.logspace(-4, 2, 25).tolist(), **configs}
     d_cal, cost_cal = {}, {}
     for m, params in configs.items():
         d_cal[m], cost_cal[m] = [], []
@@ -198,12 +229,14 @@ def main():
                     cache[(m, params[i])] = (task.dist(ref["test"], x), cost)
                     del x
                 d, cost = cache[(m, params[i])]
-                row.update(cost=cost, p_viol=(d > eta).float().mean().item(), E_d=d.mean().item())
+                k = int((d > eta).sum())
+                row.update(cost=cost, p_viol=k / d.numel(), p_viol_ci=list(wilson_ci(k, d.numel())),
+                           E_d=d.mean().item())
             rows.append(row)
             line += f" | {m}: " + ("inf" if i is None else f"{row['cost']:5.1f} (pv {row['p_viol']:.3f})")
         print(line, flush=True)
 
-    out_dir = Path(args.ckpt).parent / "e19" / f"seed{args.seed}"
+    out_dir = Path(args.ckpt).parent / args.out / f"seed{args.seed}"
     save_json({"args": vars(args), "probe_cost": c_probe, "n_rows": n_rows, "quality": quality, "results": rows,
                "amplification": {"median": g.median().item(), "p99": g.quantile(0.99).item(), "max": g.max().item()}},
               out_dir / "results.json")

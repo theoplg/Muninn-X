@@ -24,7 +24,8 @@ runs the full DDPM sampler from step k+1 with the same sampler noise (non-linear
    knob grid, alpha = delta = 0.05; cost = NFE (+ probe cost per reused step for probe rules).
    Also reported: Muninn under its OWN certificate (budget = eta), to show what its looseness costs.
 Sampler noise is a deterministic function of (split, chunk, step), so paired chains match and chunks are
-independent. Writes <ckpt dir>/e21/results.json, cal.pt (calibration distances + regressors), e21.png.
+independent (the seed enters the sampler noise too). Writes <ckpt dir>/<--out>/seed<s>/results.json, cal.pt
+(calibration distances + regressors), e21.png.
 """
 import argparse
 import math
@@ -68,8 +69,9 @@ def _log(x):
     return torch.log(x + _EPS)
 
 
-def make_solver(T, Dx, split, chunk):
-    return FrozenCondSolver(DDPMSolver(T, "ddpm", noise_seed=SPLIT_SEED[split] * 1000 + chunk), Dx)
+def make_solver(T, Dx, split, chunk, seed=0):
+    noise_seed = 1_000_000 * seed + SPLIT_SEED[split] * 1000 + chunk
+    return FrozenCondSolver(DDPMSolver(T, "ddpm", noise_seed=noise_seed), Dx)
 
 
 def features(k, t, lag, H, abar_t, c_k, L_k):
@@ -208,6 +210,7 @@ def main():
     p.add_argument("--forbid", type=int, default=5)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--reuse-cal", action="store_true", help="load calibration from e21/cal.pt, redo selection")
+    p.add_argument("--out", default="e21", help="results go to <ckpt dir>/<out>/seed<seed>")
     p.add_argument("--device", default="auto")
     args = p.parse_args()
 
@@ -226,7 +229,7 @@ def main():
     cacheable = set(cache_steps(T, mcfg))
     L = sensitivity_weights(make_solver(T, Dx, "cal", 0)).tolist()
     c_probe = task.probe_cost()
-    out_dir = Path(args.ckpt).parent / "e21"
+    out_dir = Path(args.ckpt).parent / args.out / f"seed{args.seed}"
     out_dir.mkdir(parents=True, exist_ok=True)
     gen = torch.Generator(device=dev).manual_seed(args.seed)
     x0 = {s: task.noise(n, dev, generator=gen) for s, n in
@@ -236,7 +239,7 @@ def main():
     def chunks(split, size=None):
         size = size or args.chunk
         for i, s in enumerate(range(0, x0[split].shape[0], size)):
-            yield make_solver(T, Dx, split, i), x0[split][s:s + size]
+            yield make_solver(T, Dx, split, i, args.seed), x0[split][s:s + size]
 
     # ---- Muninn's conformal bound (paper Sec. IV-C) ----
     conf_solver, conf_x = next(chunks("conf", args.n_conf))
@@ -342,7 +345,9 @@ def main():
                     cache[(m, i)] = run_method(m, params[i], "test", chunks, ref_test, model, Dx, cacheable, args, L,
                                                regs, bound, gamma, c_probe, task)
                 d, cost = cache[(m, i)]
-                row.update(cost=cost, p_viol=(d > eta).float().mean().item(), E_d=d.mean().item())
+                kv = int((d > eta).sum())
+                row.update(cost=cost, p_viol=kv / d.numel(), p_viol_ci=list(wilson_ci(kv, d.numel())),
+                           E_d=d.mean().item())
             rows.append(row)
             line += f" | {m}: " + ("inf" if i is None else f"{row['cost']:5.1f} (pv {row['p_viol']:.3f})")
         # Muninn under its own certificate: budget = eta
