@@ -37,8 +37,11 @@
 \setlength{\abovedisplayshortskip}{0.1cm}\setlength{\belowdisplayshortskip}{0.2cm}
 
 % section / subsection headings
-\newcommand{\psection}[2]{\par\vskip0.05cm{\sffamily\bfseries\LARGE\color{navy}#1\hskip0.6em#2}\par
-  \vskip0.1cm{\color{navy}\hrule height 2pt}\vskip0.22cm}
+\newcommand{\psection}[2]{\par
+  \begin{tcolorbox}[enhanced, colback=navy, colframe=navy, sharp corners, boxrule=0pt, nobeforeafter,
+    left=0.4cm, right=0.4cm, top=0.07cm, bottom=0.07cm]
+  {\sffamily\bfseries\LARGE\color{white}#1\hskip0.6em#2}
+  \end{tcolorbox}\par\vskip0.05cm}
 \newcommand{\sub}[1]{\par\vskip0.08cm{\sffamily\bfseries\large\color{navy}#1}\par\vskip0.02cm}
 % numbered figure / table captions
 \newcounter{fig}\newcounter{tab}
@@ -64,7 +67,7 @@
 \newlength{\leftw}\setlength{\leftw}{27.0cm}
 \newlength{\rightw}\setlength{\rightw}{\dimexpr\paperwidth-2\margin-\colgap-\leftw\relax}
 \newlength{\bodyh}\setlength{\bodyh}{66.8cm}
-\newcommand{\quadrule}{\par\vskip0.35cm{\color{rulegray}\hrule height 1.2pt}\vskip0.35cm}
+\newcommand{\quadrule}{\par\vskip0.25cm}
 
 \begin{document}
 \begin{frame}[t]
@@ -78,9 +81,9 @@
 \end{minipage}\hfill
 \begin{minipage}[c]{\dimexpr\paperwidth-2\margin-13cm\relax}\centering\color{white}\sffamily
   {\fontsize{52}{60}\selectfont\bfseries Revisiting Certified Step Caching\\[0.05cm] for Flow-Matching Planners}\\[0.45cm]
-  {\LARGE Author One$^{1}$\qquad Author Two$^{1}$\qquad Author Three$^{2}$}\\[0.25cm]
-  {\large\color{white!80!navy}$^{1}$Affiliation one\qquad $^{2}$Affiliation two\qquad
-   \texttt{\{first.last\}@institution.edu}}
+  {\LARGE Aymane Hamdaoui$^{1}$\qquad Théo Palagi$^{1}$}\\[0.25cm]
+  {\large\color{white!80!navy}$^{1}$MVA - ENS \qquad
+   \texttt{\{first.last\}@telecom-paris.fr}}
 \end{minipage}\hfill
 \begin{minipage}[c]{6.0cm}\centering
   \tikz\node[draw=white, line width=1pt, dashed, minimum width=5.6cm, minimum height=3.4cm, text=white,
@@ -96,8 +99,8 @@
 {\sffamily\bfseries\color{navy}Abstract.}\ Diffusion and flow-matching (FM) planners integrate a learned velocity
 field at one network evaluation (NFE) per step. Muninn~[1] skips evaluations by reusing cached outputs under a
 per-step error budget and certifies the deviation of the final plan. Porting it to FM, we show that (i) its
-certificate omits how the rest of the chain amplifies reuse errors, and fails for 22--78\% of samples on toy
-problems; (ii) certifying the \emph{final} plan with Learn-then-Test calibration restores validity for any
+certificate omits how the rest of the chain amplifies reuse errors, and fails for 12--79\% of samples on toy
+problems and 58--71\% on a Maze2D planner; (ii) certifying the \emph{final} plan with Learn-then-Test calibration restores validity for any
 sampler; (iii) under this common guarantee, a uniform second-order integrator (AB2) needs 5--9$\times$ fewer
 NFE than Muninn on a Maze2D planner; (iv) the best adaptive scheme we found, an amplification-aware learned
 extrapolation policy, gains only 1.2--1.3$\times$ over certified AB2, and only at tight tolerances.
@@ -126,61 +129,40 @@ with $\mathcal R$ the reuse steps, $e_k$ the error of the reused output \emph{at
 $\Gamma=1/\sqrt H$. Reported: up to $7.7\times$ fewer evaluations, e.g.\ $100\to15.3$ NFE on Maze2D with
 Diffuser~[1].
 
-\begin{minipage}[t]{0.555\linewidth}\vspace{0pt}
+\begin{minipage}[t]{0.497\linewidth}\vspace{0pt}
 \begin{algbox}{Algorithm 1\ \ Muninn, one plan [1]}
 \begin{algorithmic}[1]
-\Require budget $\eta$, bound $U$, weights $L_k$, cacheable steps $\mathcal T$
+\Require budget $\eta$, bound $U$, weights $L_k$, cacheable $\mathcal T$
 \State $B\gets\eta$;\ \ $x\gets x_0\sim\mathcal N(0,I)$
 \For{$k=0,\dots,N-1$}
   \State $F_k\gets\Psi(x,t_k,c)$;\ \ $s_k\gets\frac{\lVert F_k-F_{k-1}\rVert_1}{\lVert F_{k-1}\rVert_1+\omega}$ \Comment{probe}
   \State $\hat c_k\gets\Gamma L_k\,U(s_k)$
-  \State \textbf{if} $k\in\mathcal T$ \textbf{and} $\hat c_k\le B$: $u\gets u_{\mathrm{cache}}$, $B\gets B-\hat c_k$ \Comment{0 NFE}
-  \State \textbf{else}: $u\gets v_\theta(x,t_k,c)$, $u_{\mathrm{cache}}\gets u$ \Comment{1 NFE}
+  \State \textbf{if} $k\in\mathcal T\wedge\hat c_k\le B$: $u\gets u_{\mathrm{cache}}$, $B\gets B-\hat c_k$ \Comment{0~NFE}
+  \State \textbf{else}: $u\gets v_\theta(x,t_k,c)$, $u_{\mathrm{cache}}\gets u$ \Comment{1~NFE}
   \State $x\gets\Phi_k(x,u)$
 \EndFor
 \end{algorithmic}
 \end{algbox}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.42\linewidth}\vspace{0.4cm}
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
 \centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[every node/.style={font=\sffamily\large}]
-  \foreach \i/\r in {0/0,1/0,2/1,3/1,4/0,5/1,6/1,7/0} {
-    \pgfmathsetmacro{\x}{\i*1.55}
-    \ifnum\r=0
-      \node[circle, fill=navy, minimum size=1.0cm, text=white, inner sep=0pt] (n\i) at (\x,0) {\bfseries C};
-    \else
-      \node[circle, draw=aqua, line width=2.2pt, fill=white, minimum size=1.0cm, text=aqua, inner sep=0pt] (n\i) at (\x,0) {\bfseries R};
-    \fi
-    \node[draw=ink2, line width=1.1pt, minimum width=0.55cm, minimum height=0.45cm, inner sep=0pt] (p\i) at (\x,1.45) {};
-    \draw[-{Stealth}, line width=1.2pt, ink2] (p\i) -- (n\i);
-  }
-  \foreach \i [evaluate=\i as \j using int(\i+1)] in {0,...,6} \draw[-{Stealth}, line width=1.6pt, ink2] (n\i) -- (n\j);
-  \node[anchor=east, text=ink2] at (-0.5,1.45) {probe};
-  \node[anchor=east, text=ink2] at (-0.5,0) {step};
-  \node[anchor=north west, text=navy, align=left] at (-1.6,-0.9) {\bfseries C: compute, 1 NFE};
-  \node[anchor=north east, text=aqua, align=right] at (11.4,-0.9) {\bfseries R: reuse, 0 NFE};
-  \draw[-{Stealth}, line width=1.6pt, ink2] (n7) -- ++(1.1,0) node[right, text=ink] {$\tilde\tau$};
-  \node[anchor=north, text=ink2, font=\sffamily\normalsize] at (5.0,-1.9) {noise $t=0$\ \ $\longrightarrow$\ \ plan $t=1$};
-\end{tikzpicture}}
-\figcap{One Muninn chain: the probe runs at every step, the network only at C steps; each R step pays
-$\hat c_k$ from the budget.}\label{fig:chain}
+\includegraphics[width=\linewidth]{figures/muninn_fig2_crop.png}
+\figcap{Uniform caching (UC) can reuse at a harmful step; Muninn reuses only when safe [1].}\label{fig:chain}
 \end{minipage}
 
 \quadrule
 % ----------------------------------------------------------------------------- 2  FM experiments (BL)
 \psection{2}{Muninn on flow matching: the certificate breaks}
-\textbf{Setting.} Conditional optimal-transport FM~[2], $x_t=(1-t)x_0+tx_1$, Euler, $N=100$, on 2D toys
-(checkerboard, 8 Gaussians; MLP) where Jacobians and exact solutions are computable. Baseline \emph{FewSteps}:
-a uniform grid of $N'<N$ steps, Euler or 2nd-order Adams--Bashforth (AB2, also 1 NFE per step).
+\textbf{Setting.} CondOT FM~[2], $x_t=(1-t)x_0+tx_1$, Euler, $N=100$, on 2D toys (checkerboard, 8 Gaussians).
+Baseline \emph{FewSteps}: a uniform grid of $N'<N$ steps, Euler or 2nd-order Adams--Bashforth (AB2, 1 NFE/step).
 
 \begin{minipage}[t]{0.54\linewidth}\vspace{0pt}
 \textbf{(O1) Reuse is inefficient.} At equal mean NFE, FewSteps is 5--15$\times$ closer to the full chain than
 Muninn, even on Muninn's own target (Fig.~\ref{fig:pareto}). Knowing the \emph{exact} reuse error does not
 help: reusing $v$ for $l$ steps is one Euler step of size $lh$, i.e.\ a non-uniform grid, worse than a
 uniform one.\\[0.15cm]
-\textbf{(O2) The certificate fails.} With exact errors, Eq.~(1) is violated for 22--78\% of samples
-(Table~\ref{tab:valid}); real Muninn exceeds its risk level on checkerboard
+\textbf{(O2) The certificate fails.} With exact errors, Eq.~(1) is violated for 12--79\% of samples on the
+toys and 58--71\% on the U-maze planner (Table~\ref{tab:valid}); real Muninn exceeds its risk level on checkerboard
 ($\hat p_{\mathrm{viol}}=0.059$ and $0.083>\alpha=0.05$, 50\,000 test samples).
 \end{minipage}\hfill
 \begin{minipage}[t]{0.43\linewidth}\vspace{0pt}\centering
@@ -200,45 +182,44 @@ Eq.~(1) evaluates the network at the cached state, which drops the drift term $h
 The valid weight is $L_k=h\lVert M_{k+1\to N}\rVert$.
 \end{statement}
 \vskip0.12cm
-\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}\centering
-\includegraphics[width=\linewidth]{figures/fig_gnorm.pdf}\\[-0.05cm]{\small(a)}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}\centering
-\includegraphics[width=\linewidth]{figures/fig_amplification.pdf}\\[-0.05cm]{\small(b)}
-\end{minipage}
-\figcap{(a) Amplification $\lVert G_{k+1\to N}\rVert$ of an error made at step $k$: median $\approx2$,
-99th percentile 20--45 early in the chain (maximum $\approx10^3$), where Eq.~(1) assumes 1.
-(b) Checkerboard, error made at $t=0.2$: amplified 10--30$\times$ near the boundaries between cells.}\label{fig:amp}
-
-\vskip0.12cm
-\begin{minipage}[t]{0.5\linewidth}\vspace{0pt}
 \begin{statement}{Proposition 2 (Tweedie Jacobian~[6]).}
 For CondOT FM, $v(x,t)=\big(\mathbb{E}[x_1\mid x_t=x]-x\big)/(1-t)$, hence
 \begin{equation}
   \frac{\partial v}{\partial x}=\frac{1}{1-t}\Big[\frac{t\,\mathrm{Cov}(x_1\mid x_t=x)}{(1-t)^2}-I\Big].
 \end{equation}
-Errors grow where the endpoint is still uncertain: on the boundaries between modes (Fig.~\ref{fig:amp}b).
+Errors grow where the endpoint is still uncertain, between modes (Fig.~\ref{fig:amp}); trained networks
+match (3) (correlation 0.98--1.00).
 \end{statement}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.47\linewidth}\vspace{0pt}\centering
-\includegraphics[width=\linewidth]{figures/fig_tweedie.pdf}
-\figcap{The trained networks follow Eq.~(3) (correlation 0.98--1.00, $t\in[0.3,0.7]$).}\label{fig:tweedie}
-\end{minipage}
+
+\vskip0.1cm
+\centerline{\includegraphics[width=0.7\linewidth]{figures/fig_ridge.pdf}}
+\figcap{Each sample is a point of the plane (grey: data); navy: one sample from $x_k$ ($t_k=0.2$) to $x_N$.
+The same error $h\,e_k$ (orange, enlarged) leaves a sample in a valley unchanged ($\lVert G_{k+1\to N}\rVert=1.1$)
+and splits one on a ridge between two squares ($\lVert G_{k+1\to N}\rVert=14.3$).}\label{fig:amp}
 
 \vskip0.15cm
-\tabcap{Samples for which the certificate holds (oracle with exact errors, $\eta\in[0.05,1]$). DDPM weights
-$K_t=1/\sqrt{\alpha_t}>1$ over-count typical propagation 5--25$\times$, which hides most failures.}\label{tab:valid}
-\centering
-\begin{tabular}{l c c}
+\tabcap{Eq.~(1) audited with exact errors (25--50\% of steps reused); last column: true propagation $/\,L_k$.}\label{tab:valid}\vskip0.08cm
+\centering\footnotesize
+\begin{tabular}{l l c c c}
 \toprule
-model + sampler & Eq.~(1) (paper's weights) & with drift terms (Prop.~1)\\
+sampler & data & Eq.~(1) holds & $d/\text{bound}$, p99 & propagation / $L_k$: median $\cdot$ p99\\
 \midrule
-FM + Euler, checkerboard & 21.6--23.4\% & 99.9--100\%\\
-FM + Euler, 8 Gaussians  & 77.6--90.2\% & 100\%\\
-VP + DDPM, checkerboard  & 95.6--98.7\% & 100\%\\
-VP + DDIM, checkerboard  & 93.1--98.1\% & 100\%\\
+FM + Euler & checkerboard & 21\% & 10--15 & 1.6 $\cdot$ 12--16\\
+FM + Euler & 8 Gaussians & 84--88\% & 1.5--1.9 & 0.8 $\cdot$ 1.6--2.0\\
+FM + Euler & \textbf{U-maze} & \textbf{29--42\%} & 21--40 & 1.7 $\cdot$ 34--59\\
+\midrule
+VP + DDPM & checkerboard & 100\% & 0.20 & 0.10 $\cdot$ 0.51\\
+VP + DDPM & 8 Gaussians & 100\% & 0.35--0.40 & 0.14 $\cdot$ 0.95\\
+VP + DDPM & U-maze & 100\% & 0.03 & 0.04 $\cdot$ 0.12--0.14\\
+VP + DDIM & checkerboard & 94--96\% & 2.1--2.3 & 0.24--0.35 $\cdot$ 2.5\\
 \bottomrule
 \end{tabular}
+\par\raggedright\vskip0.12cm
+{\small\textbf{Why VP passes.} The paper reasons as if the network did not react to the error. For VP, that
+reasoning makes the error explode artificially (a factor $\prod_{j>k}K_j=1/\sqrt{\bar\alpha_{t_k}}$, up to 13 over
+the cacheable steps): a large margin that hides the missing term (true propagation $/L_k$: median 0.04--0.35).
+For FM it gives a factor of exactly 1, so there is no margin, and every amplification on a ridge breaks the
+guarantee. DDIM, a deterministic ODE like Euler, amplifies ridges more than DDPM and fails on checkerboard.\par}
 
 \end{minipage}%
 \hskip\colgap
@@ -273,12 +254,12 @@ $\hat u_k=u_b+\frac{t_k-t_b}{t_b-t_a}(u_b-u_a)$ from the last two computed veloc
 $\sum_kc_k\le B$ has the Lagrangian $\sum_k\mathbf{1}[\mathrm{compute}_k]+\mu\,c_k\mathbf{1}[\mathrm{extrap}_k]$,
 minimised step by step by $c_k\le1/\mu=\tau$. Muninn's first-come budget needed 3--8$\times$ more NFE (oracle study).
 
-\begin{minipage}[t]{0.44\linewidth}\vspace{0.2cm}\centering
+\begin{minipage}[t]{0.44\linewidth}\vspace{0.1cm}\centering
 \resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[x=1cm, y=1.7cm, every node/.style={font=\sffamily\large}]
+\begin{tikzpicture}[x=1cm, y=1.25cm, every node/.style={font=\sffamily\large}]
   \draw[-{Stealth}, line width=1.2pt, ink2] (0,0) -- (10.4,0) node[below left] {$t$};
   \draw[-{Stealth}, line width=1.2pt, ink2] (0,0) -- (0,4.3);
-  \node[rotate=90, anchor=south, text=ink2] at (-0.15,2.15) {velocity (one coordinate)};
+  \node[rotate=90, anchor=south, text=ink2] at (-0.15,2.15) {velocity};
   \draw[line width=2.4pt, ink, domain=0.5:9.4, samples=60] plot (\x, {0.6+0.42*\x-0.01*\x*\x});
   \draw[dashed, line width=2pt, aqua] (5.5,2.6075) -- (8,2.6075);
   \draw[dashed, line width=2pt, orange] (4,2.12) -- (8,3.42);
@@ -290,7 +271,7 @@ minimised step by step by $c_k\le1/\mu=\tau$. Muninn's first-come budget needed 
   \draw[aqua, line width=2.4pt, fill=white] (8,2.6075) circle (0.16);
   \draw[orange, line width=2.4pt, fill=white] (8,3.42) circle (0.16);
   \draw[decorate, decoration={brace, amplitude=6pt, mirror}, line width=1.6pt, aqua] (8.35,2.62) -- (8.35,3.28)
-     node[midway, right=8pt, text=aqua, align=left] {reuse\\error};
+     node[midway, right=8pt, yshift=-0.2cm, text=aqua, align=left] {reuse\\error};
   \draw[line width=1.2pt, orange] (7.8,3.45) -- (7.0,3.95) node[left, text=orange] {extrapolation error};
   \node[anchor=south west, text=ink2, font=\sffamily\normalsize] at (0.3,0.12) {$\bullet$ computed\quad $\circ$ predicted};
 \end{tikzpicture}}
@@ -304,8 +285,8 @@ minimised step by step by $c_k\le1/\mu=\tau$. Muninn's first-come budget needed 
 \For{$k=2,\dots,N-1$}
   \State $\hat u_k\gets u_b+\frac{t_k-t_b}{t_b-t_a}(u_b-u_a)$
   \State $\hat c_k\gets\exp f(\text{free signals}_k)$
-  \State \textbf{if} $\hat c_k\le\tau$ \textbf{and} lag $<m$: $u_k\gets\hat u_k$ \Comment{0 NFE}
-  \State \textbf{else}: $u_k\gets v_\theta(x_k,t_k,c)$ \Comment{1 NFE}
+  \State \textbf{if} $\hat c_k\le\tau$ \textbf{and} lag $<m$: $u_k\gets\hat u_k$ \Comment{0~NFE}
+  \State \textbf{else}: $u_k\gets v_\theta(x_k,t_k,c)$ \Comment{1~NFE}
   \State $x_{k+1}\gets x_k+h(\tfrac32u_k-\tfrac12u_{k-1})$
 \EndFor
 \end{algorithmic}
@@ -318,7 +299,7 @@ signals ($t$, lag, $\lVert u\rVert$, rates of change of $u$ and of the endpoint 
 Muninn's probe: 196\,000 rows from 2000 ghost chains, targets $G_{k+1\to N}e_k$ by finite-difference
 Jacobian--vector products (within 0.2\% of autodiff).
 
-\quadrule
+\vfill\quadrule
 % ------------------------------------------------------------------------------------- 4  Results (BR)
 \psection{4}{Results on a Maze2D planner}
 \begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
@@ -375,7 +356,7 @@ $\le5.1\%$.\par}
  & chk. & 8G & U-maze\\
 \midrule
 state dimension & 2 & 2 & 768\\
-Eq.~(1) holds & 22\% & 78\% & --\\
+Eq.~(1) holds & 21\% & 84--88\% & 29--42\%\\
 Muninn / AB2$^{a}$ & 9.7$\times$ & 9.3$\times$ & 7.5$\times$\\
 oracle gain$^{b}$ & 1.45$\times$ & 1.47$\times$ & --\\
 ours, gain$^{b}$ & 1.28$\times$ & 1.24$\times$ & 1.28$\times$\\
@@ -385,13 +366,13 @@ probe helps & no & no & no\\
 {\footnotesize\raggedright $^{a}$NFE ratio at $\eta=0.1$. $^{b}$Over certified AB2, best $\eta$.\par}
 \end{minipage}
 
-\vskip0.25cm
+\vfill\vskip0.25cm
 \begin{tcolorbox}[enhanced, colback=white, colframe=navy, boxrule=1.5pt, arc=0pt, left=0.35cm, right=0.35cm,
-  top=0.12cm, bottom=0.12cm, title={\sffamily\bfseries Conclusions}, colbacktitle=navy, coltitle=white,
-  toptitle=0.06cm, bottomtitle=0.06cm]
+  top=0.06cm, bottom=0.06cm, title={\sffamily\bfseries Conclusions}, colbacktitle=navy, coltitle=white,
+  toptitle=0.04cm, bottomtitle=0.04cm]
 \begin{enumerate}
-  \item Muninn's certificate omits error amplification (Prop.~1): on FM it fails for up to 78\% of samples,
-    and DDPM weights only mask the gap.
+  \item Muninn's certificate omits error amplification (Prop.~1): with FM it fails for up to 79\% of samples
+    (71\% on the maze planner); DDPM's over-conservative weights hide the gap.
   \item Certifying the final plan (Eqs.~4--5) is simple, valid for any sampler, and makes comparisons fair.
   \item Under the same guarantee, uniform AB2 needs 5--9$\times$ fewer NFE than Muninn (toys: 6--14$\times$).
   \item Per-step adaptivity is worth little: the best realistic policy gains 1.2--1.3$\times$, only at tight
@@ -418,7 +399,7 @@ algorithms to achieve risk control. arXiv:2110.01052, 2021.\par
 [5] J.~Fu, A.~Kumar, O.~Nachum, G.~Tucker, S.~Levine. D4RL: datasets for deep data-driven reinforcement
 learning. arXiv:2004.07219, 2020.\par
 [6] B.~Efron. Tweedie's formula and selection bias. JASA 106(496), 2011.\par
-\textbf{Acknowledgements.} [placeholder]\quad \textbf{Code.} [repository link]\par
+\textbf{Acknowledgements.} [placeholder]\quad \textbf{Code.} ![https://github.com/theoplg/Muninn-X]\par
 \end{multicols}
 \end{minipage}
 \vskip0.6cm

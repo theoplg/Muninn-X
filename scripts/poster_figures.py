@@ -12,7 +12,8 @@ matching the poster body). Method colours are the same in every figure:
   fig_amplification.pdf map of ||G|| for an error made at t = 0.2, checkerboard (E7)
   fig_maze.pdf          U-maze plans of the conditional planner
   fig_e18.pdf           certified NFE vs tolerance: Muninn vs FewSteps Euler / AB2 (E18)
-  fig_e19.pdf           certified NFE vs tolerance: our policy vs AB2 (E19, 3 seeds)
+  fig_e19.pdf           certified NFE vs tolerance: our policy vs AB2 (E19, 3 seeds); fig_e19_theo.pdf: same,
+                        legend without the "Alg. 2" reference (poster_theo.tex)
 """
 import json
 from pathlib import Path
@@ -220,12 +221,13 @@ def e19_costs():
     return etas, get
 
 
-def fig_e19():
+def fig_e19(name="fig_e19.pdf", ours="ours (Alg. 2)"):
+    """name / ours: output file and legend label (poster_theo.tex has no Algorithm 2: fig_e19_theo.pdf)."""
     etas, get = e19_costs()
     fig, ax = plt.subplots(figsize=(13.4 * CM, 6.8 * CM))
     for m, c, mk, ls, lab in (("ab2", BLUE, "s", "-", "FewSteps, AB2"),
                               ("free_plain", GRAY, "x", "--", r"ours without $G$ (cost $h\Vert e_k\Vert$)"),
-                              ("free", ORANGE, "o", "-", "ours (Alg. 2)")):
+                              ("free", ORANGE, "o", "-", ours)):
         y = get(m, "cost")
         ax.plot(etas, y.mean(0), color=c, marker=mk, ls=ls, label=lab)
         ax.fill_between(etas, y.min(0), y.max(0), color=c, alpha=0.16, lw=0)
@@ -240,7 +242,7 @@ def fig_e19():
     ax.set_ylabel("NFE per plan")
     ax.legend(loc="upper right")
     style(ax)
-    fig.savefig(OUT / "fig_e19.pdf")
+    fig.savefig(OUT / name)
 
 
 def table_e19():
@@ -261,6 +263,7 @@ def main():
     fig_tweedie()
     fig_e18()
     fig_e19()
+    fig_e19("fig_e19_theo.pdf", "ours")
     table_e19()
     fig_maze(dev)
     fig_amplification(dev)
