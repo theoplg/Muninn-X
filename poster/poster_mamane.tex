@@ -1,0 +1,400 @@
+% =====================================================================================================
+% A1 PORTRAIT poster (59.4 x 84.1 cm), Aymane's version: the narrative in seven steps.
+%   left   1  Muninn                          | right  4  Fix 1: certify the final plan
+%          2  Moving to flow matching          |        5  Fix 2: a better sampler
+%          3  The gap in Muninn's proof        |        6  Results on U-maze (Table 2, examples)
+%                                              |        7  Muninn's official code and the paper
+% Build: latexmk -pdf poster_mamane.tex.  Figures: scripts/poster_figures.py, scripts/e25_maze_examples.py
+% =====================================================================================================
+\documentclass[final]{beamer}
+\usepackage[size=custom,width=59.4,height=84.1,scale=0.9]{beamerposter}
+\usefonttheme{professionalfonts}
+\usepackage[T1]{fontenc}
+\usepackage[default,semibold]{sourcesanspro}   % friendly sans text (as in the MVA template)
+\usepackage{amsmath,bm,mathtools}
+\usepackage[cmintegrals]{newtxsf}              % matching sans maths
+\usepackage{graphicx,booktabs,array,multicol,tikz}
+\usepackage[most]{tcolorbox}
+\usepackage{algpseudocode}
+\usepackage{ragged2e}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing,calc}
+
+% ------------------------------------------------------------------------------------- colours / style
+% Palette: mva (default), telecom or ens. Other palettes are separate builds of this file:
+%   latexmk -pdf -jobname=poster_mamane_tp  -usepretex='\def\posterpalette{telecom}' poster_mamane.tex
+%   latexmk -pdf -jobname=poster_mamane_ens -usepretex='\def\posterpalette{ens}'     poster_mamane.tex
+\providecommand{\posterpalette}{mva}
+\newcommand{\ifTP}[2]{\ifnum\pdfstrcmp{\posterpalette}{telecom}=0 #1\else #2\fi}
+\newcommand{\ifENS}[2]{\ifnum\pdfstrcmp{\posterpalette}{ens}=0 #1\else #2\fi}
+\newcommand{\hfont}{\ifTP{\fontfamily{Montserrat-TLF}\selectfont}{}}   % headings (Télécom Paris: Poppins-like)
+\newcommand{\figsfx}{\ifTP{_tp}{\ifENS{_ens}{}}}                          % palette-specific figure files
+\ifnum\pdfstrcmp{\posterpalette}{telecom}=0
+% ---- Télécom Paris (brand guide: red Pantone 193C = RGB 191,18,56; black; grey C6C6C6; website accent 00ACAD)
+\definecolor{navy}{HTML}{1A1A1A}\definecolor{hdrL}{HTML}{BF1238}\definecolor{hdrM}{HTML}{BF1238}\definecolor{hdrR}{HTML}{BF1238}
+\definecolor{plum}{HTML}{BF1238}\definecolor{plumdark}{HTML}{CA3656}\definecolor{teal}{HTML}{00ACAD}
+\definecolor{badgecol}{HTML}{BF1238}\definecolor{hdrtag}{HTML}{1A1A1A}
+\definecolor{hdrtext}{HTML}{1A1A1A}\definecolor{hdraff}{HTML}{3A0A14}       % black writing on the red header
+\definecolor{lavender}{HTML}{F3F3F3}\definecolor{lavline}{HTML}{C6C6C6}\definecolor{pinkbg}{HTML}{FCEEF1}
+\definecolor{ink}{HTML}{1A1A1A}\definecolor{ink2}{HTML}{5A5A5A}\definecolor{rulegray}{HTML}{C6C6C6}
+\definecolor{boxgray}{HTML}{F3F3F3}\definecolor{blue}{HTML}{7A7A7A}\definecolor{orange}{HTML}{BF1238}
+\definecolor{aqua}{HTML}{00ACAD}\definecolor{flaw}{HTML}{BF1238}
+\tcbset{hdrbg/.style={colback=hdrL, frame hidden, bottom=1.25cm,       % red header, black band (Télécom Paris)
+  overlay={\fill[navy] (frame.south west) rectangle ([yshift=0.55cm]frame.south east);}}}
+\else\ifnum\pdfstrcmp{\posterpalette}{ens}=0
+% ---- ENS Paris-Saclay: brand teal 00778B (from the ENS Paris-Saclay logo), darker teal 005A69; slate 313E48 and
+%      raspberry C60B46 from the Université Paris-Saclay charter (ensps-colorscheme)
+\definecolor{navy}{HTML}{313E48}\definecolor{hdrL}{HTML}{00778B}\definecolor{hdrM}{HTML}{00778B}\definecolor{hdrR}{HTML}{00778B}
+\definecolor{plum}{HTML}{C60B46}\definecolor{plumdark}{HTML}{005A69}\definecolor{teal}{HTML}{00778B}
+\definecolor{badgecol}{HTML}{00778B}\definecolor{hdrtag}{HTML}{FFFFFF}\definecolor{bandcol}{HTML}{005A69}
+\definecolor{hdrtext}{HTML}{FFFFFF}\colorlet{hdraff}{white!85!hdrM}
+\definecolor{lavender}{HTML}{EEF5F6}\definecolor{lavline}{HTML}{C9DDE2}\definecolor{pinkbg}{HTML}{F9E7EE}
+\definecolor{ink}{HTML}{1E1E1E}\definecolor{ink2}{HTML}{4A5560}\definecolor{rulegray}{HTML}{C9DDE2}
+\definecolor{boxgray}{HTML}{EEF5F6}\definecolor{blue}{HTML}{7C878F}\definecolor{orange}{HTML}{C60B46}
+\definecolor{aqua}{HTML}{00778B}\definecolor{flaw}{HTML}{C60B46}
+\tcbset{hdrbg/.style={colback=hdrL, frame hidden, bottom=1.25cm,       % ENS teal header, darker teal band
+  overlay={\fill[bandcol] (frame.south west) rectangle ([yshift=0.55cm]frame.south east);}}}
+\else
+% ---- MVA palette, sampled from the MVA student poster template (indigo 241C6B, gradient 271C6B -> 72296E -> A6336F,
+%      plum A8336F, teal 00737A, lavender F6F4FA)
+\definecolor{navy}{HTML}{241C6B}
+\definecolor{hdrL}{HTML}{271C6B}\definecolor{hdrM}{HTML}{72296E}\definecolor{hdrR}{HTML}{A6336F}
+\definecolor{plum}{HTML}{A8336F}\definecolor{plumdark}{HTML}{7B2A6E}\definecolor{teal}{HTML}{00737A}
+\definecolor{lavender}{HTML}{F6F4FA}\definecolor{lavline}{HTML}{DCD8E6}\definecolor{pinkbg}{HTML}{FBF3F8}
+\definecolor{ink}{HTML}{1B1D33}\definecolor{ink2}{HTML}{535565}\definecolor{rulegray}{HTML}{DCD8E6}
+\definecolor{boxgray}{HTML}{F6F4FA}\definecolor{blue}{HTML}{2A78D6}\definecolor{orange}{HTML}{A8336F}
+\definecolor{aqua}{HTML}{00737A}\definecolor{flaw}{HTML}{A8336F}
+\definecolor{badgecol}{HTML}{241C6B}\definecolor{hdrtag}{HTML}{FFFFFF}
+\definecolor{hdrtext}{HTML}{FFFFFF}\colorlet{hdraff}{white!85!hdrM}
+\tcbset{hdrbg/.style={interior style={left color=hdrL, middle color=hdrM, right color=hdrR}, frame hidden, bottom=0.65cm}}
+\fi\fi
+% ---- previous palette (MVA student-poster template), to switch back: comment the block above, uncomment below
+% \definecolor{navy}{HTML}{241C6B}\definecolor{hdrL}{HTML}{271C6B}\definecolor{hdrM}{HTML}{72296E}
+% \definecolor{hdrR}{HTML}{A6336F}\definecolor{plum}{HTML}{A8336F}\definecolor{plumdark}{HTML}{7B2A6E}
+% \definecolor{teal}{HTML}{00737A}\definecolor{lavender}{HTML}{F6F4FA}\definecolor{lavline}{HTML}{DCD8E6}
+% \definecolor{pinkbg}{HTML}{FBF3F8}\definecolor{ink}{HTML}{1B1D33}\definecolor{ink2}{HTML}{535565}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}{\color{badgecol}\raisebox{0.15ex}{\scalebox{0.8}{$\bullet$}}}
+\setbeamertemplate{enumerate items}{\color{badgecol}\bfseries\insertenumlabel.}
+\setbeamersize{text margin left=0cm, text margin right=0cm}
+\setlength{\parskip}{0.22cm}
+\setlength{\abovedisplayskip}{0.22cm}\setlength{\belowdisplayskip}{0.22cm}
+\setlength{\abovedisplayshortskip}{0.12cm}\setlength{\belowdisplayshortskip}{0.22cm}
+
+\newcommand{\badge}[2][badgecol]{\tikz[baseline=(b.base)]\node[circle, fill=#1, text=white, inner sep=0pt,
+  minimum size=1.35cm, font=\hfont\Large\bfseries] (b) {#2};}
+\newcommand{\psection}[2]{\par\vskip0.1cm
+  {\raggedright\hyphenpenalty=10000\badge{#1}\hskip0.45em{\hfont\LARGE\bfseries\color{navy}#2}\par}\par\vskip0.15cm}
+\newcommand{\sub}[1]{\par\vskip0.1cm{\sffamily\bfseries\large\color{navy}#1}\par\vskip0.02cm}
+\newcounter{fig}\newcounter{tab}
+\newcommand{\figcap}[1]{\refstepcounter{fig}\par\vskip0.08cm{\small{\bfseries\color{navy}Fig.~\thefig.}\ {\color{ink2}#1}}\par}
+\newcommand{\tabcap}[1]{\refstepcounter{tab}\par{\small{\bfseries\color{navy}Table~\thetab.}\ {\color{ink2}#1}}\par\vskip0.08cm}
+\newtcolorbox{statement}[1]{enhanced, colback=lavender, colframe=lavline, boxrule=0.8pt, arc=6pt,
+  left=0.45cm, right=0.45cm, top=0.18cm, bottom=0.18cm, before upper={{\bfseries\color{navy}#1}\ }}
+\newcommand{\placeholder}[4]{\tikz{\node[draw=ink2, dashed, line width=1.5pt, fill=boxgray, minimum width=#1,
+  minimum height=#2, text width=\dimexpr#1-1.0cm\relax, align=left, inner sep=0.45cm]
+  {{\small\sffamily\bfseries\color{orange} Figure to produce.}\ {\small #3}\\[0.15cm]{\footnotesize\color{ink2}\textbf{How:} #4}};}}
+\newtcolorbox{algbox}[1]{enhanced, colback=lavender, colframe=lavline, boxrule=0.8pt, arc=6pt,
+  left=0.2cm, right=0.2cm, top=0.1cm, bottom=0.06cm, fontupper=\small,
+  title={\small\bfseries #1}, coltitle=navy, colbacktitle=lavender, titlerule=0.8pt, titlerule style=lavline,
+  toptitle=0.06cm, bottomtitle=0.06cm}
+% summary strip segment (#1 label colour, #2 label, #3 content) and evidence callout (#1 colour, #2 number, #3 text)
+\newcommand{\stripseg}[3]{{\small\bfseries\color{#1}\MakeUppercase{#2}}\par\vskip0.05cm{\justifying #3\par}}
+\newcommand{\bignum}[1]{{\hfont\fontsize{32}{36}\selectfont\bfseries\color{navy}#1}}
+\newcommand{\striplabel}[2]{{\large\bfseries\color{#1}\MakeUppercase{#2}}}
+\newcommand{\stat}[3]{\begin{minipage}[t]{#1\linewidth}\centering{\hfont\fontsize{44}{48}\selectfont\bfseries\color{navy}#2}\par
+  \vskip0.15cm{\large\color{ink2}#3\par}\end{minipage}}
+\newcommand{\striparrow}{{\fontsize{60}{60}\selectfont\color{lavline!40!badgecol}$\boldsymbol\rightarrow$}}
+% summary box (#1 width fraction, #2 colour, #3 label, #4 content); all three share one height
+\newcommand{\stripbox}[4]{\begin{tcolorbox}[enhanced, width=#1\linewidth, height=6.3cm, valign=top, colback=lavender,
+  colframe=lavline, boxrule=0.8pt, arc=6pt, borderline north={5pt}{0pt}{#2}, left=0.4cm, right=0.4cm,
+  top=0.35cm, bottom=0.3cm, nobeforeafter, box align=center, halign=center]
+  \striplabel{#2}{#3}\par\vskip0.3cm #4\end{tcolorbox}}
+\newcommand{\callout}[3]{\begin{tcolorbox}[enhanced, colback=white, colframe=lavline, boxrule=0.8pt, arc=4pt,
+  leftrule=0pt, borderline west={5pt}{0pt}{#1}, left=0.4cm, right=0.3cm, top=0.08cm, bottom=0.1cm, nobeforeafter]
+  {\hfont\fontsize{30}{33}\selectfont\bfseries\color{navy}#2}\hskip0.4em{\small\color{ink2}#3}\end{tcolorbox}}
+% key-number card (#1 colour, #2 number, #3 text)
+\newcommand{\kcard}[3]{\begin{tcolorbox}[enhanced, colback=white, colframe=lavline, boxrule=0.8pt, arc=4pt,
+  leftrule=0pt, borderline west={6pt}{0pt}{#1}, left=0.55cm, right=0.35cm, top=0.15cm, bottom=0.2cm, nobeforeafter,
+  height=3.9cm, valign=top]
+  {\hfont\fontsize{40}{44}\selectfont\bfseries\color{navy}#2}\par\vskip0.05cm{\small\justifying\color{ink2}#3\par}\end{tcolorbox}}
+\algrenewcommand\algorithmiccomment[1]{\hfill{\color{ink2}$\triangleright$~#1}}
+\algrenewcommand\alglinenumber[1]{{\footnotesize\color{ink2}#1}}
+\newcommand{\bad}[1]{\underline{#1}}
+\newcommand{\ubr}[3]{\underbrace{#1}_{\parbox{#2}{\centering\small #3}}}
+
+% ------------------------------------------------------------------------------------------- geometry
+\newlength{\margin}\setlength{\margin}{1.6cm}
+\newlength{\colgap}\setlength{\colgap}{1.3cm}
+\newlength{\leftw}\setlength{\leftw}{27.6cm}
+\newlength{\rightw}\setlength{\rightw}{\dimexpr\paperwidth-2\margin-\colgap-\leftw\relax}
+\newlength{\bodyh}\setlength{\bodyh}{62.4cm}
+\newcommand{\quadrule}{\par\vskip0.9cm}
+
+\begin{document}
+\begin{frame}[t]
+\justifying
+
+% =============================================================================================== HEADER
+\begin{tcolorbox}[enhanced, hdrbg, sharp corners, boxrule=0pt, width=\paperwidth, left=\margin, right=\margin,
+  top=0.75cm, nobeforeafter]
+\begin{minipage}[c]{9cm}\hfill\end{minipage}\hfill
+\begin{minipage}[c]{\dimexpr\paperwidth-2\margin-19cm\relax}\centering\color{hdrtext}
+  {\hfont\ifTP{\fontsize{46}{58}}{\fontsize{54}{66}}\selectfont\bfseries Revisiting Certified Step Caching\\[0.1cm] for Flow-Matching Planners}\\[0.8cm]
+  {\LARGE\bfseries Aymane Hamdaoui\quad$\cdot$\quad Théo Palagi}\\[0.35cm]
+  {\large\color{hdraff} Master MVA, ENS Paris-Saclay \qquad \texttt{\{first.last\}@telecom-paris.fr}}
+\end{minipage}\hfill
+\begin{minipage}[c]{9cm}\raggedleft
+\includegraphics[width=\linewidth]{figures/logo_mva_\ifTP{black}{\ifENS{color}{white}}.png}   % MVA logo only, white, no background card
+\end{minipage}\par\vskip0.35cm
+\end{tcolorbox}
+
+% ========================================================================================= KEY FINDINGS
+\vskip0.5cm
+\hskip\margin\begin{minipage}{\dimexpr\paperwidth-2\margin\relax}
+\stripbox{0.405}{plum}{Problem}{\stat{0.48}{64\,\%}{of FM plans break\\Muninn's bound}\hfill
+  \stat{0.48}{10--56$\times$}{too loose\\with DDPM}}\hfill
+\striparrow\hfill
+\stripbox{0.175}{teal}{Fix}{\vskip0.45cm{\hfont\fontsize{30}{38}\selectfont\bfseries\color{navy}Certify the\\final plan}}\hfill
+\striparrow\hfill
+\stripbox{0.33}{badgecol}{Result}{\stat{0.40}{3$\times$}{fewer calls\\than Euler}\hfill
+  \stat{0.58}{{\fontsize{24}{24}\selectfont up to }5$\times$}{fewer calls\\than Muninn}}
+\end{minipage}
+\vskip0.5cm
+
+% ================================================================================================= BODY
+\hskip\margin
+% ------------------------------------------------------------------------------------------ LEFT COLUMN
+\begin{minipage}[t][\bodyh][t]{\leftw}\vspace{0pt}
+
+% ----------------------------------------------------------------------------------- 1  Muninn
+\psection{1}{Muninn: skip calls, certify the plan}
+\begin{minipage}[t]{0.55\linewidth}\vspace{0pt}\justifying
+A planner turns noise $x_0$ into a plan $x_N$ (128 steps of position, velocity, action, for a start and
+a goal) in $N=100$ steps $x_{k+1}=a_kx_k+b_ku_k$ (+ noise), each calling the network, $u_k=f_\theta(x_k,t_k)$:
+one NFE. \textbf{Muninn}~[1] \emph{reuses} the last output instead (reuse error $e_k$) when a cheap probe
+predicts it is small, while the cost $\Gamma L_kU_k$ of the skips fits in a budget, the tolerance~$\eta$.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.42\linewidth}\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{figures/muninn_fig2_crop.png}
+\figcap{Muninn reuses only when the probe says it is safe [1].}\label{fig:chain}
+\end{minipage}
+
+\vskip0.2cm
+\textbf{The certificate.} With the same noise, the gap $\Delta_k=x_k-\tilde x_k$ between the full chain and the
+chain with skips is bounded step by step,
+\begin{equation}
+  \lVert\Delta_{k+1}\rVert\;\le\;\lvert a_k\rvert\,\lVert\Delta_k\rVert+\lvert b_k\rvert\,\lVert e_k\rVert ,
+\end{equation}
+which, unrolled, gives
+\begin{equation}
+  d(x_N,\tilde x_N)\;\le\;\sum_{k\ \text{reused}}L_k\,\lVert e_k\rVert\;\le\;\eta,
+  \qquad L_k=\lvert b_k\rvert\prod_{j>k}\lvert a_j\rvert ,
+\end{equation}
+$d=\lVert\cdot\rVert_F/\sqrt H$, hence $\mathbb P[d>\eta]\le\alpha$. Reported: Maze2D, 100 $\to$ 15.3 calls.
+
+\quadrule
+% ----------------------------------------------------------------------------------- 2  Flow matching
+\psection{2}{Moving to flow matching}
+FM~[2] learns a velocity $v_\theta(x,t)$ from noise ($t=0$) to plans ($t=1$) by regressing the direction
+$x_1-x_0$ of straight noise--data lines; sampling solves the ODE, e.g.\ Euler ($a_k=1$, $b_k=h$, so $L_k=h$),
+deterministically: each noise has one \emph{exact} plan $x^\star$. Ported to FM, Muninn was
+\textbf{inefficient} (at equal NFE, uniform steps were 5--15$\times$ more accurate) and \textbf{unsafe} (it
+exceeded $\alpha$). An \textbf{oracle} fed with the \emph{exact} errors $e_k$ tests the proof itself: then (1) and
+(2) must always hold.
+
+\quadrule
+% --------------------------------------------------------------------------- 3  The gap (highlighted)
+\begin{tcolorbox}[enhanced, colback=pinkbg, colframe=plum, boxrule=1.5pt, arc=8pt, left=0.45cm, right=0.45cm,
+  top=0.25cm, bottom=0.25cm]
+{\badge[plum]{3}\hskip0.45em{\hfont\LARGE\bfseries\color{plum}The gap in Muninn's proof}}\par\vskip0.1cm
+To get (1), the paper replaces $f_\theta(x_k)-\tilde u_k$ by the reuse error $e_k$. But
+\begin{equation}
+  f_\theta(x_k)-\tilde u_k
+  =\ubr{\color{flaw}f_\theta(x_k)-f_\theta(\tilde x_k)}{9.6cm}{\color{flaw}\textbf{dropped}: the network
+  reacts to the gap already there}
+  +\ubr{f_\theta(\tilde x_k)-\tilde u_k}{6.6cm}{$e_k$: reuse error, what Muninn bounds}
+\end{equation}
+\begin{statement}{Proposition 1 (exact error).}
+\vspace{-0.3cm}
+\begin{equation}
+  \Delta_N=\sum_{k\ \text{reused}}b_k\,M_{k+1\to N}\,e_k,\qquad
+  M_{k+1\to N}=\prod_{j>k}\big(a_jI+b_j\bar J_j\big),
+\end{equation}
+with $\bar J_j$ the network Jacobian between the chains. The paper's weights assume $\bar J=0$, \textbf{a
+network that ignores its input}. For FM, $M\approx G$, the sensitivity of the final plan: large on ridges.
+\end{statement}
+\end{tcolorbox}
+
+\vskip0.25cm
+\begin{minipage}[t]{0.505\linewidth}\vspace{0pt}
+\tabcap{\textbf{Oracle test of (1) and (2)}: exact errors, budget set for 25\% then 50\% reuse (none in the first /
+last 10 steps, as in the paper), mean of both. (1): share of steps where it holds; (2): of samples.
+Propagation$/L_k$: true growth over the paper's weight. Underlined: the claim fails.}\label{tab:valid}
+{\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l l c c c c}
+\toprule
+ & & (1) holds & (2) holds & \multicolumn{2}{c}{prop.$/L_k$}\\
+\cmidrule(lr){5-6}
+sampler & data & (steps) & (samples) & median & p99\\
+\midrule
+FM+Euler & checkerboard & \bad{32\%} & \bad{20\%} & \bad{1.6} & \bad{13}\\
+FM+Euler & 8 Gaussians & \bad{60\%} & \bad{86\%} & 0.82 & \bad{1.9}\\
+FM+Euler & U-maze & \bad{49\%} & \bad{36\%} & \bad{1.7} & \bad{37}\\
+\midrule
+VP+DDIM & checkerboard & \bad{89\%} & \bad{94\%} & 0.40 & \bad{3.8}\\
+VP+DDIM & 8 Gaussians & \bad{98\%} & \bad{99.96\%} & 0.20 & 0.73\\
+\midrule
+VP+DDPM & checkerboard & \bad{79\%} & 100\% & 0.24 & \bad{1.3}\\
+VP+DDPM & 8 Gaussians & \bad{77\%} & \bad{98\%} & 0.22 & \bad{2.0}\\
+VP+DDPM & U-maze & \bad{84\%} & 100\% & 0.06 & 0.28\\
+\bottomrule
+\end{tabular}\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.475\linewidth}\vspace{0pt}\centering
+\IfFileExists{figures/fig_ridge_half_mamane\figsfx.pdf}{\includegraphics[width=\linewidth]{figures/fig_ridge_half_mamane\figsfx.pdf}}{\includegraphics[width=\linewidth]{figures/fig_ridge_half.pdf}}
+\justifying
+\figcap{\textbf{Where errors grow} (FM, checkerboard): a small error (\ifTP{red}{\ifENS{raspberry}{plum}}) is forgotten in a valley but grows up to
+$14\times$ on a ridge, where the endpoint is still undecided.}\label{fig:amp}
+\end{minipage}
+\par\vskip0.25cm
+\begin{minipage}[t]{0.49\linewidth}\callout{plum}{64\,\%}{FM U-maze plans break (2): with $a_j=1$ there is no
+margin, the step failures add up.}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\callout{plumdark}{10--56$\times$}{DDPM bound too loose: $1/\sqrt{\alpha_j}>1$
+over-charges growth, hiding the step failures.}\end{minipage}
+
+
+\quadrule
+% --------------------------------------------------------------------------------- 4  Certify
+\psection{4}{Fix 1: certify the final plan}
+Instead of predicting how errors grow, we \textbf{test the final plans} on calibration data (Learn then
+Test~[4]):
+\begin{enumerate}
+  \item Take any sampler with a speed knob $\lambda$ (step count, threshold, budget) and a grid $\Lambda$ of values.
+\end{enumerate}
+
+
+\end{minipage}%
+\hskip\colgap
+% ----------------------------------------------------------------------------------------- RIGHT COLUMN
+\begin{minipage}[t][\bodyh][t]{\rightw}\vspace{0pt}
+
+% --------------------------------------------------------------------------------- 4  (continued)
+\begin{enumerate}\setcounter{enumi}{1}
+  \item On $n=4000$ calibration cases, count the failures $k_\lambda$: plans more than $\eta$ from the reference
+    (FM: exact ODE, RK4-400; DDPM: full chain, same noise).
+  \item Keep $\lambda$ if so few failures would be unlikely were its failure rate $\ge\alpha$ (binomial test,
+    $\delta$ shared by Bonferroni): $\mathbb P[\mathrm{Bin}(n,\alpha)\le k_\lambda]\le\delta/\lvert\Lambda\rvert$.
+  \item Use the cheapest kept $\hat\lambda$: with probability $\ge1-\delta$, $\mathbb P[d(\hat x,x^\star)>\eta]\le\alpha$.
+\end{enumerate}
+No assumption on how errors propagate; one calibration pass serves every $\eta$, and every method gets the same
+guarantee, so methods compare by NFE alone.
+
+\quadrule
+% --------------------------------------------------------------------------------- 5  Sampler
+\psection{5}{Fix 2: a better sampler}
+\begin{minipage}[t]{0.44\linewidth}\vspace{0pt}\justifying
+\textbf{Extrapolate, don't reuse:} a skipped step uses the line through the last two computed velocities,
+not a frozen one. \textbf{Skip where harmless:} skipping costs $c_k=h\lVert G_{k+1\to N}e_k\rVert$, its effect on
+the final plan (Prop.~1), large on ridges. A small network $f$, trained offline on simulated chains, predicts it
+from free signals (time, lag, changes of $u$); the threshold $\tau$ is certified by \S4.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.54\linewidth}\vspace{0pt}
+\begin{algbox}{Algorithm 1\ \ Ours (FM), one plan}
+\begin{algorithmic}[1]
+\Require threshold $\tau$, cost regressor $f$, max lag $m$
+\State compute $u_0,u_1$
+\For{$k=2,\dots,N-1$}
+  \State $\hat u_k\gets u_b+\frac{t_k-t_b}{t_b-t_a}(u_b-u_a)$ \Comment{extrapolate}
+  \State $\hat c_k\gets\exp f(\text{free signals}_k)$
+  \State \textbf{if} $\hat c_k\le\tau$ \textbf{and} lag $<m$: $u_k\gets\hat u_k$ \Comment{0~NFE}
+  \State \textbf{else}: $u_k\gets v_\theta(x_k,t_k,c)$ \Comment{1~NFE}
+  \State $x_{k+1}\gets x_k+h\,u_k$ \Comment{Euler}
+\EndFor
+\end{algorithmic}
+\end{algbox}
+\end{minipage}
+\par\vskip0.15cm
+{\small \textbf{DDPM version:} Muninn's own reuse, with our rule deciding where. \textbf{Limit:} on a 100-step grid,
+ours is never more accurate than Euler-100, which is $\approx0.01$ from the exact plan: it cannot be certified below
+$\eta=0.1$.\par}
+
+\quadrule
+% ------------------------------------------------------------------------------------- 6  Results
+\psection{6}{Results on a Maze2D planner}
+{\small \textbf{Setup.} D4RL Maze2D U-maze~[5], Diffuser-style U-Net~[3] trained with FM, and a VP twin (DDPM,
+noise prediction). 4000 calibration and 20\,000 test plans, $\alpha=\delta=0.05$, 3 seeds.\par}
+\tabcap{NFE per plan, mean of 3 seeds (bold: fewest certified; --: not certifiable).}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{r rrr>{\color{plum}}r rrr>{\color{plum}}rr}
+\toprule
+ & \multicolumn{4}{c}{FM + Euler: $d$ to the exact ODE (RK4-400)} & \multicolumn{5}{c}{VP + DDPM-100: $d$ to the full chain}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-10}
+$\eta$ & uniform & Muninn$^\dagger$ & w/o $G$ & \textbf{ours} & static & Muninn$^\dagger$ & w/o $G$ & \textbf{ours} & +probe\\
+\midrule
+0.005 & -- & 97.7 (\underline{10.4} / \underline{100}) & -- & -- & 100 & 100 (0.0) & 100 & 100 & 100\\
+0.01 & -- & 95.4 (\underline{17.2} / \underline{64.2}) & -- & -- & 100 & 100 (0.0) & 100 & 100 & 100\\
+0.02 & \textbf{273} & 91.1 (\underline{35.2} / \underline{49.2}) & -- & -- & 100 & 100 (0.0) & 94.1 & 92.9 & \textbf{89.5}\\
+0.05 & \textbf{113} & 74.4 (\underline{79.6} / \underline{82.7}) & -- & -- & 100 & 99.0 (1.1) & 75.6 & \textbf{74.6} & 75.6\\
+0.1 & 57.3 & 12.1 (\underline{100} / \underline{100}) & 20.8 & \textbf{18.7} & 100 & 99.0 (1.3) & 64.0 & \textbf{62.9} & 64.3\\
+0.2 & 28.0 & 12.1 (\underline{100} / \underline{100}) & 13.9 & \textbf{11.9} & 100 & 99.0 (0.7) & 47.0 & \textbf{46.1} & 48.5\\
+0.5 & \textbf{9.3} & 12.1 (\underline{92.9} / \underline{94.4}) & 10.0 & 10.2 & 70.0 & 98.0 (0.4) & 29.1 & \textbf{28.1} & 29.0\\
+1 & \textbf{5.0} & 12.1 (\underline{6.1} / \underline{6.4}) & 10.0 & 10.2 & 45.0 & 98.0 (0.2) & 22.0 & \textbf{21.4} & 23.2\\
+2 & \textbf{2.0} & 12.1 (0.0 / 0.0) & 10.0 & 10.2 & 20.7 & 97.6 (0.0) & \textbf{19.2} & 19.4 & 21.3\\
+\bottomrule
+\end{tabular}\par\justifying\vskip0.08cm
+{\scriptsize $^\dagger$Muninn~[1], official code: budget $=\eta$ (its own certificate); worst violation over seeds, \%
+(FM: vs Euler-100 / vs exact), \underline{$>5\%$}. Uniform: certified number of Euler steps. Ours: Euler-100 grid +
+extrapolation (FM), Muninn's reuse (VP); w/o $G$: predicts the error at the step only; +probe: also sees Muninn's
+probe; static: 1 call every $m$ steps. All: no reuse in the first / last 5 steps; certified test violations
+$\le4.8\%$.\par}
+\vskip0.2cm
+\begin{minipage}[t]{0.49\linewidth}\callout{plum}{3$\times$}{fewer calls than uniform Euler, same guarantee (FM,
+$\eta=0.1$: 18.7 vs 57).}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\callout{teal}{up to 5$\times$}{fewer calls than Muninn (DDPM, $\eta=1$--$2$),
+where Muninn barely skips.}\end{minipage}
+
+\vskip0.15cm
+\centering
+\IfFileExists{figures/fig_maze_examples\figsfx.pdf}{\includegraphics[width=0.95\linewidth]{figures/fig_maze_examples\figsfx.pdf}}{%
+\placeholder{\linewidth}{6.5cm}{Same U-maze contexts: exact, certified Euler, certified ours, Muninn (official), at
+$\eta=0.1$, with NFE and $d$.}{\texttt{scripts/e25\_maze\_examples.py}}}
+\justifying
+\figcap{\textbf{Same task, four samplers} (FM, $\eta=0.1$, first three test tasks of seed 0). Bars: distance to the exact
+plan. Muninn exceeds $\eta$ on all (100\% of test tasks); certified Euler and ours exceed it only on task 2, within
+the $\le5\%$ allowed (4.5\% and 3.4\% of test tasks).}\label{fig:examples}
+
+
+\quadrule
+% ------------------------------------------------------------------------------- 7  Official code / paper
+\psection{7}{Muninn's code and the paper}
+{\small The authors' code~[1], run unmodified, calibrates on
+\emph{single} reuses but chains up to 90: FM breaks its guarantee, DDPM barely skips. A Diffuser-style model
+(clean-plan prediction, clipped) makes reuse 9$\times$ cheaper, still $\ge85$ calls for $\eta\le2$. The paper's 14\% of
+calls at $\eta=0.3$ (offline-RL average, appendix Table~X) is \textbf{not reproduced} on our planners.
+\textbf{Limitations:} one maze, our models, closeness not task success.\par}
+
+\end{minipage}
+
+% =============================================================================================== FOOTER
+\vfill
+\hskip\margin\begin{minipage}{\dimexpr\paperwidth-2\margin\relax}
+{\color{lavline}\hrule height 1.2pt}\vskip0.2cm
+\begin{multicols}{3}\scriptsize\setlength{\parskip}{0.04cm}\justifying\sloppy
+\textbf{References}\par
+[1] G.~Puthumanaillam, H.~Jiang, R.~Hernandez, J.~Fuentes, P.~Padrao, L.~Bobadilla, M.~Ornik. Muninn: your
+trajectory diffusion model but faster. RSS 2026, arXiv:2605.09999. Code: github.com/gokulp01/Muninn.\par
+[2] Y.~Lipman, R.~T.~Q.~Chen, H.~Ben-Hamu, M.~Nickel, M.~Le. Flow matching for generative modeling. ICLR 2023.\par
+[3] M.~Janner, Y.~Du, J.~B.~Tenenbaum, S.~Levine. Planning with diffusion for flexible behavior synthesis.
+ICML 2022.\par
+[4] A.~N.~Angelopoulos, S.~Bates, E.~J.~Cand\`es, M.~I.~Jordan, L.~Lei. Learn then test: calibrating predictive
+algorithms to achieve risk control. arXiv:2110.01052, 2021.\par
+[5] J.~Fu, A.~Kumar, O.~Nachum, G.~Tucker, S.~Levine. D4RL: datasets for deep data-driven reinforcement
+learning. arXiv:2004.07219, 2020.\par
+\textbf{Acknowledgements.} [placeholder]\quad \textbf{Code.} {\color{badgecol}\bfseries github.com/theoplg/Muninn-X}\par
+\end{multicols}
+\end{minipage}
+\vskip0.5cm
+\end{frame}
+\end{document}
