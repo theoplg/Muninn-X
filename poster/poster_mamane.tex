@@ -393,11 +393,12 @@ the $\le5\%$ allowed (4.5\% and 3.4\% of test tasks).}\label{fig:examples}
 \quadrule
 % ------------------------------------------------------------------------------- 7  Official code / paper
 \psection{7}{Muninn's code and the paper}
-{\small The authors' code~[1], run unmodified, calibrates on
-\emph{single} reuses but chains up to 90: FM breaks its guarantee, DDPM barely skips. A Diffuser-style model
-(clean-plan prediction, clipped) makes reuse 9$\times$ cheaper, still $\ge85$ calls for $\eta\le2$. The paper's 14\% of
-calls at $\eta=0.3$ (offline-RL average, appendix Table~X) is \textbf{not reproduced} on our planners.
-\textbf{Limitations:} one maze, our models, closeness not task success.\par}
+{\small We ran the authors' code~[1] unmodified. It learns the error of skipping \emph{one} step, yet skips up to
+90 steps in a row, so errors pile up: with FM it breaks its own guarantee, with DDPM it almost never skips. Even with
+a Diffuser-style model (predicts the clean plan, clipped), where a skip costs 9$\times$ less budget, it still needs
+$\ge85$ of 100 calls for $\eta\le2$. The paper's 14\% of calls at $\eta=0.3$ (offline-RL average) is
+\textbf{not reproduced} on our planners.
+\textbf{Limitations:} one maze, our own models, and we measure closeness to the full plan, not task success.\par}
 
 \end{minipage}
 
