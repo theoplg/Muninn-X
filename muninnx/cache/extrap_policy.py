@@ -45,8 +45,10 @@ def free_features(t, lag, h, H):
 
 
 @torch.no_grad()
-def run_extrap_ab2(model, x0, n_steps, decide, max_lag=10, need_probe=False, need_true=False, record=None):
+def run_extrap_ab2(model, x0, n_steps, decide, max_lag=10, need_probe=False, need_true=False, record=None,
+                   base="ab2"):
     """decide(k, ctx) -> bool tensor (B,): True = extrapolate (only allowed rows are kept).
+    base: "ab2" (default) or "euler": the state update on the velocities actually used.
 
     ctx keys: t, x, lag, v_ext, feats (dict tier -> (B, F)), and if need_true: v_true.
     record(k, ctx): optional callback (e.g. to log features and targets).
@@ -105,6 +107,6 @@ def run_extrap_ab2(model, x0, n_steps, decide, max_lag=10, need_probe=False, nee
         nfe += rec.long()
         n_ext += ext.long()
         lag = torch.where(rec, torch.zeros_like(lag), lag + 1)
-        x = x + h * (u if u_prev is None else 1.5 * u - 0.5 * u_prev)
+        x = x + h * (u if (u_prev is None or base == "euler") else 1.5 * u - 0.5 * u_prev)
         u_prev = u
     return x, nfe, n_ext

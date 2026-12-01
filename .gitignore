@@ -219,25 +219,16 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# experiment outputs
-# runs/ is tracked (small toy checkpoints, results.json, plots) so collaborators can see the experiments.
-# Ignore heavy future artefacts explicitly instead, e.g.:
-runs/**/*.npz
-runs/**/*.ckpt
+# experiment outputs: only the checkpoints listed in the README are tracked (added with git add -f)
+runs/
+logs/
 
 # datasets (downloaded, not tracked)
 /data/
 
-# job logs and intermediate checkpoints (kept on disk, not tracked)
-logs/
-runs/**/model_it*.pt
-
-# poster build files
-poster/*.aux
-poster/*.fdb_latexmk
-poster/*.fls
-poster/*.log
-poster/*.nav
-poster/*.out
-poster/*.snm
-poster/*.toc
+# poster: only the final PDFs are tracked
+poster/*
+!poster/poster_mamane.pdf
+!poster/poster_mamane_tp.pdf
+!poster/poster_mamane_ens.pdf
+!poster/poster_theo.pdf

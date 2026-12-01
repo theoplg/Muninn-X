@@ -13,7 +13,7 @@ import torch
 
 from muninnx.data.maze2d import CONTEXT_DIM, Maze2DWindows, window_context
 from muninnx.data.traj2d import sample_traj
-from muninnx.diffusion.ddpm import cosine_alphabar, ddpm_loss
+from muninnx.diffusion.ddpm import cosine_alphabar, ddpm_loss, ddpm_x0_loss
 from muninnx.fm.loss import fm_loss
 from muninnx.models.traj_backbones import ARCHS
 from muninnx.utils.misc import get_device, save_checkpoint, seed_all
@@ -41,8 +41,9 @@ def main():
     p.add_argument("--ema", type=float, default=0.0, help="EMA decay of the saved weights (0 = no EMA; Diffuser uses ~0.995-0.999)")
     p.add_argument("--t-scale", type=float, default=None, help="time-embedding frequency scale (maze_unet; default 1000)")
     p.add_argument("--no-bf16", action="store_true")
-    p.add_argument("--objective", choices=["fm", "ddpm"], default="fm",
-                   help="fm: flow-matching velocity; ddpm: VP epsilon-prediction (cosine schedule, --T steps)")
+    p.add_argument("--objective", choices=["fm", "ddpm", "ddpm_x0"], default="fm",
+                   help="fm: flow-matching velocity; ddpm: VP epsilon-prediction (cosine schedule, --T steps); "
+                        "ddpm_x0: VP clean-sample prediction, as Diffuser's Maze2D model (sampled with clipping)")
     p.add_argument("--T", type=int, default=100, help="number of diffusion steps for --objective ddpm")
     p.add_argument("--out", default=None)
     args = p.parse_args()
@@ -85,10 +86,11 @@ def main():
     out = args.out or f"{default_dir}/{args.arch}/model.pt"
     ckpt_cfg = {"model": model_cfg, "arch": args.arch, "dataset": args.dataset, "data_stats": data_stats,
                 "args": vars(args), "n_params": n_params, "ema": args.ema, "objective": args.objective}
-    if args.objective == "ddpm":
+    if args.objective in ("ddpm", "ddpm_x0"):
         abar = cosine_alphabar(args.T)
         ckpt_cfg.update(T=args.T, schedule="cosine")
-    loss_fn = (lambda f, x1: fm_loss(f, x1)) if args.objective == "fm" else (lambda f, x1: ddpm_loss(f, x1, abar))
+    vp_loss = ddpm_x0_loss if args.objective == "ddpm_x0" else ddpm_loss
+    loss_fn = (lambda f, x1: fm_loss(f, x1)) if args.objective == "fm" else (lambda f, x1: vp_loss(f, x1, abar))
     t0 = time.time()
     for it in range(1, args.iters + 1):
         x1 = draw(args.batch)

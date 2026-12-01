@@ -1,12 +1,15 @@
-"""E22: Table 2 of the poster from the unified U-maze runs (3 seeds per family).
+"""E22 / E23: Table 2 of the poster from the unified U-maze runs (3 seeds per family).
 
     python scripts/e22_table.py
 
 Reads runs/maze2d_umaze/maze_unet_cond/e22/seed*/results.json (FM: e19_policy_maze.py --baselines),
-         runs/maze2d_umaze/maze_unet_cond/e22/seed*/muninn_own.json (FM: Muninn under its own certificate),
-         runs/maze2d_umaze/maze_unet_vp/e22/seed*/results.json (VP: e21_vp_policy.py).
+         runs/maze2d_umaze/maze_unet_cond/e22/seed*/muninn_own.json (FM: our Muninn re-implementation, own certificate),
+         runs/maze2d_umaze/maze_unet_vp/e22/seed*/results.json (VP: e21_vp_policy.py),
+         runs/maze2d_umaze/maze_unet_{cond,vp}/e23/seed*/official.json (Muninn's official code, own certificate:
+         scripts/e23_official_muninn.py; this is the Muninn of Table 2).
 Prints, per eta and method, the certified cost: mean over seeds (min-max), "--" if some seed certifies nothing,
-the largest test violation rate over seeds, and the gains used in the poster.
+the largest test violation rate over seeds, the official Muninn's cost and worst violations, and the gains used in
+the poster.
 """
 import json
 from collections import defaultdict
@@ -14,6 +17,8 @@ from pathlib import Path
 
 FM = Path("runs/maze2d_umaze/maze_unet_cond/e22")
 VP = Path("runs/maze2d_umaze/maze_unet_vp/e22")
+FM23 = Path("runs/maze2d_umaze/maze_unet_cond/e23")
+VP23 = Path("runs/maze2d_umaze/maze_unet_vp/e23")
 
 
 def load(root, name="results.json", key="results"):
@@ -23,6 +28,25 @@ def load(root, name="results.json", key="results"):
         for r in json.load(open(f))[key]:
             agg[(r["eta"], r.get("method", "muninn_own"))].append(r)
     return agg, len(files)
+
+
+def load_official(root):
+    """E23 rows per eta (one per seed) and the number of seeds."""
+    agg = defaultdict(list)
+    files = sorted(root.glob("seed*/official.json"))
+    for f in files:
+        for r in json.load(open(f))["results"]:
+            agg[r["eta"]].append(r)
+    return agg, len(files)
+
+
+def official_cell(rows, n):
+    """(mean cost, min, max, worst P(d to its full chain > eta), worst P(d to exact > eta) or None)."""
+    if not rows or len(rows) < n:
+        return None
+    c = [r["cost"] for r in rows]
+    ex = [r["p_viol_exact"] for r in rows if "p_viol_exact" in r]
+    return sum(c) / len(c), min(c), max(c), max(r["p_viol_full"] for r in rows), max(ex) if ex else None
 
 
 def cell(rows, n):
@@ -66,6 +90,19 @@ def main():
         gain = f"{mun[0] / ours[0]:.2f}x" if mun and ours else "--"
         print(f" eta={eta:<6}" + "".join(f" | {m}: {fmt(cells[m])}" for m in vp_m) + f" | gain ours/Muninn {gain}"
               + f" | max pv {max((c[3] for m, c in cells.items() if c and m != 'muninn_own'), default=0):.3f}")
+    for name, root, agg, n, ref in (("FM", FM23, fm, n_fm, "ab2"), ("VP", VP23, vp, n_vp, "gaware")):
+        off, n_off = load_official(root)
+        if not n_off:
+            continue
+        print(f"\n{name}, Muninn official code (E23, budget = eta, {n_off} seeds): cost (min-max) | worst "
+              f"P(d to its full chain > eta)" + (" | worst P(d to exact > eta)" if name == "FM" else "")
+              + f" | gain {ref} vs Muninn")
+        for eta in etas:
+            o, c = official_cell(off[eta], n_off), cell(agg[(eta, ref)], n)
+            if o:
+                gain = f"{o[0] / c[0]:.2f}x" if c else "--"
+                print(f" eta={eta:<6} {o[0]:6.1f} ({o[1]:.0f}-{o[2]:.0f}) | {o[3]:.4f}"
+                      + (f" | {o[4]:.4f}" if o[4] is not None else "") + f" | {gain}")
 
 
 if __name__ == "__main__":

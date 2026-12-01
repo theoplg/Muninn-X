@@ -24,15 +24,31 @@ from muninnx.data.toy2d import checkerboard
 from muninnx.tasks import load_task
 from muninnx.utils.misc import get_device
 
+import os  # noqa: E402
+STYLE = os.environ.get("STYLE", "theo")   # "mamane": poster_mamane palette + Source Sans, *_mamane.pdf outputs
 NAVY, ORANGE, INK, INK2 = "#1f3a5f", "#eb6834", "#111111", "#4a4a46"
 SQUARE, SQUARE_EDGE = "#ecebe6", "#d6d5cf"
 CM = 1 / 2.54
-import os  # noqa: E402
 N, H, K, N_DIR = 100, 0.01, 20, 6
 DELTA = float(os.environ.get("DELTA", 0.1))
 plt.rcParams.update({"font.family": "serif", "font.serif": ["STIXGeneral"], "mathtext.fontset": "stix",
                      "font.size": 14, "pdf.fonttype": 42, "savefig.bbox": "tight", "savefig.pad_inches": 0.03,
                      "savefig.transparent": True})
+if STYLE == "mamane":
+    import matplotlib.font_manager as fm
+    _ssp = "/usr/share/texlive/texmf-dist/fonts/opentype/adobe/sourcesanspro/"
+    for f in ("SourceSansPro-Regular.otf", "SourceSansPro-Semibold.otf", "SourceSansPro-It.otf"):
+        if os.path.exists(_ssp + f):
+            fm.fontManager.addfont(_ssp + f)
+    NAVY, ORANGE, INK, INK2 = "#241c6b", "#a8336f", "#1b1d33", "#535565"
+    SQUARE, SQUARE_EDGE = "#f6f4fa", "#dcd8e6"
+    if os.environ.get("PALETTE") == "telecom":   # Télécom Paris: black / red BF1238 / grey C6C6C6
+        NAVY, ORANGE, INK, INK2 = "#1a1a1a", "#bf1238", "#1a1a1a", "#5a5a5a"
+        SQUARE, SQUARE_EDGE = "#f0f0f0", "#c6c6c6"
+    if os.environ.get("PALETTE") == "ens":       # ENS Paris-Saclay: slate 313E48, raspberry C60B46, greys
+        NAVY, ORANGE, INK, INK2 = "#313e48", "#c60b46", "#1e1e1e", "#7c878f"
+        SQUARE, SQUARE_EDGE = "#eef0f3", "#d5dadf"
+    plt.rcParams.update({"font.family": "Source Sans Pro", "mathtext.fontset": "stixsans", "pdf.fonttype": 3})
 
 
 @torch.no_grad()
@@ -114,9 +130,9 @@ def main():
 # sizes per layout: full = full poster column (two panels side by side), half = half column (Figure 3b)
 LAYOUTS = {
     "full": dict(size=(26.5, 12.2), title=15.5, label=14, box=14, legend=13, ncol=3, lw=(3.0, 1.6), ms=(95, 75, 42),
-                 out="poster/figures/fig_ridge.pdf"),
+                 out="poster/figures/fig_ridge.pdf" if STYLE != "mamane" else "poster/figures/fig_ridge_mamane" + {"telecom": "_tp", "ens": "_ens"}.get(os.environ.get("PALETTE"), "") + ".pdf"),
     "half": dict(size=(13.4, 6.9), title=12.5, label=12, box=11.5, legend=11.5, ncol=2, lw=(2.4, 1.2), ms=(55, 45, 22),
-                 out="poster/figures/fig_ridge_half.pdf"),
+                 out="poster/figures/fig_ridge_half.pdf" if STYLE != "mamane" else "poster/figures/fig_ridge_half_mamane" + {"telecom": "_tp", "ens": "_ens"}.get(os.environ.get("PALETTE"), "") + ".pdf"),
 }
 
 
@@ -162,6 +178,7 @@ def draw(layout, paths, squares, amp, ratio, valley, ridge, centres, half):
                                  label="data (checkerboard squares)"))
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.03 if full_ else -0.04),
                ncol=L["ncol"], fontsize=L["legend"], frameon=False, handlelength=2.2, columnspacing=1.6)
+    Path(L["out"]).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(L["out"], dpi=220)
     print(f"wrote {L['out']}")
 

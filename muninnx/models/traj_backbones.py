@@ -98,7 +98,7 @@ class TrajUNet(TrajBackbone):
         self.out = nn.Sequential(nn.GroupNorm(8, c), nn.SiLU(), nn.Conv1d(c, dim, 5, padding=2))
 
     def encode(self, x, t):
-        temb = self.time(as_batch_time(t, x.shape[0], x.device))
+        temb = self.time(as_batch_time(t, x.shape[0], x.device).to(x.dtype))
         return self.enc(self.inp(x.transpose(1, 2)), temb), temb
 
     def core(self, h, temb):
@@ -153,7 +153,7 @@ class TrajTransformer(TrajBackbone):
         nn.init.zeros_(self.final_ada.bias)
 
     def encode(self, x, t):
-        temb = self.time(as_batch_time(t, x.shape[0], x.device))
+        temb = self.time(as_batch_time(t, x.shape[0], x.device).to(x.dtype))
         return self.blocks[0](self.inp(x) + self.pos, temb), temb
 
     def core(self, h, temb):
@@ -200,7 +200,7 @@ class MazeUNet(TrajBackbone):
         self.out = nn.Sequential(nn.GroupNorm(8, ch[0]), nn.SiLU(), nn.Conv1d(ch[0], dim, 5, padding=2))
 
     def encode(self, x, t, c=None):
-        temb = self.time(as_batch_time(t, x.shape[0], x.device))
+        temb = self.time(as_batch_time(t, x.shape[0], x.device).to(x.dtype))
         if self.cond_dim:
             temb = temb + self.cond(c)
         z = x.transpose(1, 2)

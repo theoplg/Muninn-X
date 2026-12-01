@@ -40,6 +40,40 @@ def ddpm_loss(model, x0, abar, generator=None):
     return torch.nn.functional.mse_loss(model(x_t, t.float() / T), eps)
 
 
+def ddpm_x0_loss(model, x0, abar, generator=None):
+    """Clean-sample (x0) prediction loss, Diffuser's predict_epsilon=False; same t and noise draws as ddpm_loss."""
+    T = len(abar) - 1
+    B = x0.shape[0]
+    t = torch.randint(1, T + 1, (B,), device=x0.device, generator=generator)
+    eps = torch.randn(x0.shape, device=x0.device, generator=generator)
+    ab = abar.to(x0.device, torch.float32)[t].view(B, *[1] * (x0.ndim - 1))
+    x_t = ab.sqrt() * x0 + (1 - ab).sqrt() * eps
+    return torch.nn.functional.mse_loss(model(x_t, t.float() / T), x0)
+
+
+class X0AsEps(torch.nn.Module):
+    """A clean-sample predictor (Diffuser-style: predict_epsilon=False, clip_denoised=True) seen as the epsilon-
+    predictor the VP samplers expect: x0_hat = clip(inner(x_t, s), -1, 1) on the plan coordinates (the first Dx;
+    the condition coordinates keep the inner output, 0), eps = (x_t - sqrt(abar_t) x0_hat) / sqrt(1 - abar_t), with
+    t = s T. The DDPM step with this eps is exactly Diffuser's q_posterior mean of the clipped x0_hat."""
+
+    def __init__(self, inner, abar, Dx):
+        super().__init__()
+        self.inner, self.Dx, self.T = inner, Dx, len(abar) - 1
+        self.register_buffer("abar", abar.float(), persistent=False)
+
+    def forward(self, x, s):
+        out = self.inner(x, s)
+        t = torch.as_tensor(s, device=x.device).mul(self.T).round().long()
+        ab = self.abar[t].reshape(-1, 1) if t.ndim else self.abar[t]
+        x0 = out[:, : self.Dx].clamp(-1.0, 1.0)
+        eps = (x[:, : self.Dx] - ab.sqrt() * x0) / (1 - ab).sqrt()
+        return torch.cat([eps, out[:, self.Dx:]], dim=1)
+
+    def probe(self, x, s):
+        return self.inner.probe(x, s)
+
+
 class DDPMSolver(Solver):
     def __init__(self, T, mode="ddpm", noise_seed=0, abar=None):
         super().__init__(T)

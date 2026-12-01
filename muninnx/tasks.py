@@ -63,7 +63,11 @@ def load_task(ckpt, device):
         ds = Maze2DWindows(cfg["dataset"].split("-")[1], H=model.H, device=device)
         ctx = lambda n, g=None: window_context(ds.sample(n, generator=g))
         Dx = model.H * model.dim
-        return Task(CondFlatWrapper(model).eval(), D=Dx + model.cond_dim, H=model.H,
+        flat = CondFlatWrapper(model).eval()
+        if cfg.get("objective") == "ddpm_x0":   # clean-sample predictor: shown to the VP samplers as eps (clipped x0)
+            from muninnx.diffusion.ddpm import X0AsEps, cosine_alphabar
+            flat = X0AsEps(flat, cosine_alphabar(cfg.get("T", 100)), Dx).to(device).eval()
+        return Task(flat, D=Dx + model.cond_dim, H=model.H,
                     name=f"{cfg['dataset']}_{cfg['arch']}_cond", Dx=Dx, context=ctx)
     if "arch" in cfg:  # trajectory backbone
         model, cfg = load_traj_model(ckpt, device)

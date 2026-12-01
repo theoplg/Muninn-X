@@ -102,6 +102,10 @@ def main():
     p.add_argument("--baselines", action="store_true", help="also certified uniform Euler and Muninn (E22)")
     p.add_argument("--forbid", type=int, default=5)
     p.add_argument("--out", default="e19")
+    p.add_argument("--base", choices=["ab2", "euler"], default="ab2",
+                   help="base grid of the learned policy (E24: euler = our rule on an Euler-100 grid)")
+    p.add_argument("--tiers", nargs="+", default=None, help="learned tiers to certify (default: all)")
+    p.add_argument("--policy-only", action="store_true", help="certify only the learned rules (no uniform AB2)")
     p.add_argument("--device", default="auto")
     args = p.parse_args()
 
@@ -134,8 +138,10 @@ def main():
 
     run_extrap_ab2(model, x0["fit"], N,
                    lambda k, c: torch.rand(c["x"].shape[0], device=dev, generator=gen) < args.p_extrap,
-                   args.max_lag, need_probe=True, record=record)
-    Ge = propagate(model, ab2_states(model, x0["fit"], N), ts, h, E)
+                   args.max_lag, need_probe=True, record=record, base=args.base)
+    states = ab2_states(model, x0["fit"], N) if args.base == "ab2" else \
+        sample_full(model, EulerSolver(N), x0["fit"], return_traj=True)[1][:N]
+    Ge = propagate(model, states, ts, h, E)
     ks = sorted(E)
     del E
     targ = {"e": torch.cat([log_e[k] for k in ks]),
@@ -199,12 +205,15 @@ def main():
         reg, tier = regs[method], feat_of.get(method, method)
         dec = lambda k, c: torch.exp(reg(c["feats"][tier])) <= prm
         probe = tier.startswith("probe")
-        x, nfe, n_ext = run_extrap_ab2(model, x0[split], N, dec, args.max_lag, need_probe=probe)
+        x, nfe, n_ext = run_extrap_ab2(model, x0[split], N, dec, args.max_lag, need_probe=probe, base=args.base)
         cost = nfe.float() + (c_probe * n_ext.float() if probe else 0.0)
         return x, cost.mean().item()
 
     candidates = sorted(set(range(2, 101)) | set(range(110, 401, 10)), reverse=True)
-    configs = {"ab2": candidates, "free_plain": taus, **{t: taus for t in TIERS}}
+    tiers = args.tiers or [t for t in TIERS]
+    configs = {"ab2": candidates, "free_plain": taus, **{t: taus for t in tiers if t != "free_plain"}}
+    if args.policy_only:
+        configs.pop("ab2")
     if args.baselines:
         configs = {"euler": candidates, "muninn": [0.0] + torch.logspace(-4, 2, 25).tolist(), **configs}
     d_cal, cost_cal = {}, {}

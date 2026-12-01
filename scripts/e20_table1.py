@@ -3,9 +3,11 @@
     PYTHONPATH=scripts python scripts/e20_table1.py [--forbid-dir e20_forbid10] [--step-dir e20_forbid10]
 
 One number per cell: the mean over the two oracle reuse levels (25% and 50% of steps reused). Both levels use the same
-number of samples, so for "steps (1) fails" and "final (1) holds" this is exactly the pooled rate; the median and p99 of
-propagation / L_k are averaged. Step-wise shares come from <step-dir>/stepwise.json (scripts/e20_stepwise.py); a
-missing file prints "--". Underlined (\\bad): the paper's claim fails (any step failure, final < 100%, ratio > 1).
+number of samples, so for "final (1) holds" this is exactly the pooled rate; the step share (failing steps / active
+steps, active = the two chains already differ), the median and the p99 of propagation / L_k are averages of the two
+levels' values. Step-wise shares come from <step-dir>/stepwise.json (scripts/e20_stepwise.py); a
+missing file prints "--". Columns: share of steps where the paper's one-step bound holds, share of samples where its final bound holds,
+propagation / L_k. Underlined (\\bad): the paper's claim fails (a holding share < 100%, a ratio > 1).
 """
 import argparse
 import json
@@ -58,7 +60,8 @@ def main():
         sf = Path("runs") / run / a.step_dir / "stepwise.json"
         step = mean([r["local"]["share_of_active_steps"] for r in json.load(open(sf))["rows"]
                      if r["sampler"] == sampler]) if sf.exists() else None
-        print(f"{fam} & {data} & {pct(step, step is not None and step > 0)} & {pct(hold, hold < 0.99995)} & "
+        step = None if step is None else 1 - step          # share of active steps where the bound HOLDS
+        print(f"{fam} & {data} & {pct(step, step is not None and step < 0.99995)} & {pct(hold, hold < 0.99995)} & "
               f"{num(med)} & {num(p99)}\\\\")
 
 
