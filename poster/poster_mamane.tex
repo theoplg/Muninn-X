@@ -234,10 +234,8 @@ exceeded $\alpha$). An \textbf{oracle} fed with the \emph{exact} errors $e_k$ te
 \quadrule
 % --------------------------------------------------------------------------- 3  The gap (highlighted)
 \begin{tcolorbox}[enhanced, colback=pinkbg, colframe=plum, boxrule=1.5pt, arc=8pt, left=0.45cm, right=0.45cm,
-  top=0.25cm, bottom=0.25cm, overlay={\node[anchor=north east, inner sep=0pt, align=center] at
-  ([xshift=-0.35cm, yshift=-0.12cm]frame.north east) {{\footnotesize\bfseries\color{plum}proof\ }%
-  \raisebox{-0.5\height}{\qrcode[height=2.65cm]{https://github.com/theoplg/Muninn-X/blob/main/docs/proof\_prop1.md}}};}]
-{\badge[plum]{3}\hskip0.45em{\hfont\LARGE\bfseries\color{plum}The gap in Muninn's proof}}\par\vskip0.1cm
+  top=0.25cm, bottom=0.25cm]
+{\badge[plum]{3}\hskip0.45em{\hfont\LARGE\bfseries\color{plum}The gap in Muninn's proof}}\hfill{\small\color{plum}full proof: QR in References}\par\vskip0.1cm
 To get (1), the paper replaces $f_\theta(x_k)-\tilde u_k$ by $e_k$. But
 \begin{equation}
   f_\theta(x_k)-\tilde u_k
@@ -407,6 +405,7 @@ calls at $\eta=0.3$ (offline-RL average, appendix Table~X) is \textbf{not reprod
 \vfill
 \hskip\margin\begin{minipage}{\dimexpr\paperwidth-2\margin\relax}
 {\color{lavline}\hrule height 1.2pt}\vskip0.2cm
+\begin{minipage}[c]{\dimexpr\linewidth-4.2cm\relax}
 \begin{multicols}{3}\scriptsize\setlength{\parskip}{0.04cm}\justifying\sloppy
 \textbf{References}\par
 [1] G.~Puthumanaillam, H.~Jiang, R.~Hernandez, J.~Fuentes, P.~Padrao, L.~Bobadilla, M.~Ornik. Muninn: your
@@ -418,8 +417,13 @@ ICML 2022.\par
 algorithms to achieve risk control. arXiv:2110.01052, 2021.\par
 [5] J.~Fu, A.~Kumar, O.~Nachum, G.~Tucker, S.~Levine. D4RL: datasets for deep data-driven reinforcement
 learning. arXiv:2004.07219, 2020.\par
-\textbf{Acknowledgements.} [placeholder]\quad \textbf{Code.} {\color{badgecol}\bfseries github.com/theoplg/Muninn-X}\par
+\textbf{Code.} {\color{badgecol}\bfseries github.com/theoplg/Muninn-X}\par
 \end{multicols}
+\end{minipage}\hfill
+\begin{minipage}[c]{3.6cm}\centering
+\qrcode[height=2.5cm]{https://github.com/theoplg/Muninn-X/blob/main/docs/proof\_prop1.md}\par\vskip0.1cm
+{\scriptsize\bfseries\color{plum}Proof of Prop.~1}\par
+\end{minipage}
 \end{minipage}
 \vskip0.5cm
 \end{frame}
