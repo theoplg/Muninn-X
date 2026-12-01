@@ -43,9 +43,7 @@ $$\Delta_{k+1} = a_k\,\Delta_k + b_k\,\big(f_\theta(x_k, t_k) - \tilde u_k\big).
 
 **Split the output difference.** Add and subtract $f_\theta(\tilde x_k, t_k)$:
 
-$$f_\theta(x_k, t_k) - \tilde u_k
-= \underbrace{f_\theta(x_k, t_k) - f_\theta(\tilde x_k, t_k)}_{\text{the network reacts to the gap}}
-+ \underbrace{f_\theta(\tilde x_k, t_k) - \tilde u_k}_{e_k}.$$
+$$ f_\theta(x_k, t_k) - \tilde u_k = \underbrace{f_\theta(x_k, t_k) - f_\theta(\tilde x_k, t_k)}_{\text{the network reacts to the gap}} + \underbrace{f_\theta(\tilde x_k, t_k) - \tilde u_k}_{e_k}. $$
 
 **Mean-value theorem** (exact, not a linearisation): along the segment $s \mapsto \tilde x_k + s\,\Delta_k$,
 
