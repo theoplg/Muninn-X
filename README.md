@@ -2,8 +2,7 @@
 
 Aymane Hamdaoui, Théo Palagi (Master MVA, ENS Paris-Saclay / Télécom Paris)
 
-**Poster:** [`poster/poster_mamane.pdf`](poster/poster_mamane.pdf) (Théo's version:
-[`poster/poster_theo.pdf`](poster/poster_theo.pdf)) · **Demo:** [`notebooks/demo.ipynb`](notebooks/demo.ipynb)
+**Poster:** [`poster/poster_mamane.pdf`](poster/poster_mamane.pdf) · **Demo:** [`notebooks/demo.ipynb`](notebooks/demo.ipynb)
 
 A diffusion or flow-matching planner turns noise into a plan in $N$ solver steps, one network call each.
 [Muninn](https://arxiv.org/abs/2605.09999) (Puthumanaillam et al., 2026) skips calls by reusing the previous
