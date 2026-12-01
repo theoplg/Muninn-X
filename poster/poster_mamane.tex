@@ -17,7 +17,12 @@
 \usepackage[most]{tcolorbox}
 \usepackage{algpseudocode}
 \usepackage{ragged2e}
-\usetikzlibrary{arrows.meta,decorations.pathreplacing,calc}
+\usepackage[nolinks]{qrcode}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing,calc,positioning}
+\tikzset{blk/.style={draw=lavline, line width=0.8pt, fill=white, rounded corners=5pt, align=center, inner sep=6pt,
+    text width=#1}, blk/.default=3.6cm,
+  num/.style={circle, fill=badgecol, text=white, font=\small\bfseries, inner sep=1.5pt, minimum size=0.6cm},
+  flow/.style={->, line width=1.4pt, color=ink2}}
 
 % ------------------------------------------------------------------------------------- colours / style
 % Palette: mva (default), telecom or ens. Other palettes are separate builds of this file:
@@ -170,29 +175,51 @@
 
 % ----------------------------------------------------------------------------------- 1  Muninn
 \psection{1}{Muninn: skip calls, certify the plan}
-\begin{minipage}[t]{0.55\linewidth}\vspace{0pt}\justifying
-A planner turns noise $x_0$ into a plan $x_N$ (128 steps of position, velocity, action, for a start and
-a goal) in $N=100$ steps $x_{k+1}=a_kx_k+b_ku_k$ (+ noise), each calling the network, $u_k=f_\theta(x_k,t_k)$:
-one NFE. \textbf{Muninn}~[1] \emph{reuses} the last output instead (reuse error $e_k$) when a cheap probe
-predicts it is small, while the cost $\Gamma L_kU_k$ of the skips fits in a budget, the tolerance~$\eta$.
-\end{minipage}\hfill
-\begin{minipage}[t]{0.42\linewidth}\vspace{0pt}\centering
-\includegraphics[width=\linewidth]{figures/muninn_fig2_crop.png}
-\figcap{Muninn reuses only when the probe says it is safe [1].}\label{fig:chain}
-\end{minipage}
+A planner turns noise into a plan (128 steps of position, velocity, action) in $N=100$ steps, each one
+network call. \textbf{Muninn}~[1] skips calls when it is provably safe:
+\par\vskip0.2cm
+{\centering
+\begin{tikzpicture}[font=\small, >={Stealth[length=7pt,width=7pt]}]
+  \node[font=\large, text=navy] (x) {$x_k$};
+  \node[blk=2.9cm, right=0.45cm of x] (probe) {\textbf{Probe}\\[2pt] {\color{ink2}score $s_k$}};
+  \node[blk=4.4cm, right=0.6cm of probe] (bound) {\textbf{Bound the skip error}\\[2pt] $\lVert e_k\rVert\le U_k(s_k)$};
+  \node[blk=5.7cm, right=0.6cm of bound, draw=navy, line width=1.2pt] (dec) {\textbf{Fits the budget?}\\[2pt]
+    $c_k=\Gamma L_kU_k(s_k)\le B$};
+  \node[blk=5.6cm, right=1.0cm of dec, yshift=1.15cm, draw=teal, line width=1.2pt, fill=teal!7] (reuse)
+    {{\color{teal}\textbf{yes: reuse} $u_{k-1}$}\\[1pt] 0 calls, \ $B\gets B-c_k$};
+  \node[blk=5.6cm, right=1.0cm of dec, yshift=-1.15cm, draw=plum, line width=1.2pt, fill=plum!6] (comp)
+    {{\color{plum}\textbf{no: compute}}\\[1pt] $f_\theta(x_k,t_k)$, \ 1 call};
+  \foreach \n/\m in {probe/1, bound/2, dec/3}
+    \node[num] at (\n.north west) {\m};
+  \draw[flow] (x) -- (probe);
+  \draw[flow] (probe) -- (bound);
+  \draw[flow] (bound) -- (dec);
+  \draw[flow, color=teal] (dec.east) -- ++(0.5,0) |- (reuse.west);
+  \draw[flow, color=plum] (dec.east) -- ++(0.5,0) |- (comp.west);
+  \coordinate (r) at ($(reuse.east)+(0.6,0)$);
+  \draw[line width=1.4pt, color=teal] (reuse.east) -- (r);
+  \draw[line width=1.4pt, color=plum] (comp.east) -| (r);
+  \draw[flow, rounded corners=8pt] (r) -- ($(r |- comp.south)+(0,-0.7)$) -- node[pos=0.5, below, text=ink]
+    (st) {\textbf{Step} \ $x_{k+1}=a_kx_k+b_ku_k$, \ $k\gets k+1$ \ {\color{ink2}(after $N$ steps: plan $\tilde x_N$)}}
+    ($(x.south |- comp.south)+(0,-0.7)$) -- (x.south);
+  \node[num] at ($(st.west)+(-0.3,0)$) {4};
+  % offline calibration, feeds U_k
+  \node[blk=17.5cm, above=0.6cm of bound.north, anchor=south, dashed, draw=ink2, fill=lavender, inner sep=4pt] (cal)
+    {\textbf{Offline, once:} on full chains, record the error a skip \emph{would} have made; fit $U_k(s)$ so
+    that $\mathbb P[\lVert e_k\rVert>U_k(s_k)]\le\alpha/|T|$};
+  \draw[flow, dashed] (cal.south -| bound.north) -- (bound.north);
+\end{tikzpicture}\par}
+\figcap{One step of Muninn [1]. Reported: Maze2D, 100 $\to$ 15.3 calls.}
+\label{fig:chain}
 
-\vskip0.2cm
-\textbf{The certificate.} With the same noise, the gap $\Delta_k=x_k-\tilde x_k$ between the full chain and the
-chain with skips is bounded step by step,
-\begin{equation}
-  \lVert\Delta_{k+1}\rVert\;\le\;\lvert a_k\rvert\,\lVert\Delta_k\rVert+\lvert b_k\rvert\,\lVert e_k\rVert ,
-\end{equation}
-which, unrolled, gives
-\begin{equation}
-  d(x_N,\tilde x_N)\;\le\;\sum_{k\ \text{reused}}L_k\,\lVert e_k\rVert\;\le\;\eta,
-  \qquad L_k=\lvert b_k\rvert\prod_{j>k}\lvert a_j\rvert ,
-\end{equation}
-$d=\lVert\cdot\rVert_F/\sqrt H$, hence $\mathbb P[d>\eta]\le\alpha$. Reported: Maze2D, 100 $\to$ 15.3 calls.
+\vskip0.1cm
+\textbf{Why it is safe.} With the same noise, the gap $\Delta_k=x_k-\tilde x_k$ to the full chain obeys (1), hence
+(2) and $\mathbb P[d>\eta]\le\alpha$, with $d=\lVert\cdot\rVert_F/\sqrt H$:
+\begin{align}
+  \lVert\Delta_{k+1}\rVert\;&\le\;\lvert a_k\rvert\,\lVert\Delta_k\rVert+\lvert b_k\rvert\,\lVert e_k\rVert,\\
+  d(x_N,\tilde x_N)\;&\le\;\sum_{k\ \text{reused}}L_k\lVert e_k\rVert\;\le\;\sum c_k\;\le\;\eta,
+  \qquad L_k=\lvert b_k\rvert\prod_{j>k}\lvert a_j\rvert,
+\end{align}
 
 \quadrule
 % ----------------------------------------------------------------------------------- 2  Flow matching
@@ -207,9 +234,11 @@ exceeded $\alpha$). An \textbf{oracle} fed with the \emph{exact} errors $e_k$ te
 \quadrule
 % --------------------------------------------------------------------------- 3  The gap (highlighted)
 \begin{tcolorbox}[enhanced, colback=pinkbg, colframe=plum, boxrule=1.5pt, arc=8pt, left=0.45cm, right=0.45cm,
-  top=0.25cm, bottom=0.25cm]
+  top=0.25cm, bottom=0.25cm, overlay={\node[anchor=north east, inner sep=0pt, align=center] at
+  ([xshift=-0.35cm, yshift=-0.12cm]frame.north east) {{\footnotesize\bfseries\color{plum}proof\ }%
+  \raisebox{-0.5\height}{\qrcode[height=2.65cm]{https://github.com/theoplg/Muninn-X/blob/main/docs/proof\_prop1.md}}};}]
 {\badge[plum]{3}\hskip0.45em{\hfont\LARGE\bfseries\color{plum}The gap in Muninn's proof}}\par\vskip0.1cm
-To get (1), the paper replaces $f_\theta(x_k)-\tilde u_k$ by the reuse error $e_k$. But
+To get (1), the paper replaces $f_\theta(x_k)-\tilde u_k$ by $e_k$. But
 \begin{equation}
   f_\theta(x_k)-\tilde u_k
   =\ubr{\color{flaw}f_\theta(x_k)-f_\theta(\tilde x_k)}{9.6cm}{\color{flaw}\textbf{dropped}: the network
@@ -259,10 +288,10 @@ VP+DDPM & U-maze & \bad{84\%} & 100\% & 0.06 & 0.28\\
 $14\times$ on a ridge, where the endpoint is still undecided.}\label{fig:amp}
 \end{minipage}
 \par\vskip0.25cm
-\begin{minipage}[t]{0.49\linewidth}\callout{plum}{64\,\%}{FM U-maze plans break (2): with $a_j=1$ there is no
-margin, the step failures add up.}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\callout{plum}{64\,\%}{FM U-maze plans break (2): with $a_j=1$, step failures
+add up.}\end{minipage}\hfill
 \begin{minipage}[t]{0.49\linewidth}\callout{plumdark}{10--56$\times$}{DDPM bound too loose: $1/\sqrt{\alpha_j}>1$
-over-charges growth, hiding the step failures.}\end{minipage}
+over-charges growth.}\end{minipage}
 
 
 \quadrule
@@ -315,10 +344,7 @@ from free signals (time, lag, changes of $u$); the threshold $\tau$ is certified
 \end{algorithmic}
 \end{algbox}
 \end{minipage}
-\par\vskip0.15cm
-{\small \textbf{DDPM version:} Muninn's own reuse, with our rule deciding where. \textbf{Limit:} on a 100-step grid,
-ours is never more accurate than Euler-100, which is $\approx0.01$ from the exact plan: it cannot be certified below
-$\eta=0.1$.\par}
+
 
 \quadrule
 % ------------------------------------------------------------------------------------- 6  Results
