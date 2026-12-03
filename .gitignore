@@ -226,9 +226,6 @@ logs/
 # datasets (downloaded, not tracked)
 /data/
 
-# poster: only the final PDFs are tracked
+# poster: only the final PDF is tracked
 poster/*
-!poster/poster_mamane.pdf
-!poster/poster_mamane_tp.pdf
-!poster/poster_mamane_ens.pdf
-!poster/poster_theo.pdf
+!poster/poster.pdf

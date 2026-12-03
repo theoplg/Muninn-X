@@ -2,7 +2,7 @@
 
 Aymane Hamdaoui, Théo Palagi (Master MVA, ENS Paris-Saclay / Télécom Paris)
 
-**Poster:** [`poster/poster_mamane.pdf`](poster/poster_mamane.pdf) · **Demo:** [`notebooks/demo.ipynb`](notebooks/demo.ipynb)
+**Poster:** [`poster/poster.pdf`](poster/poster.pdf) · **Demo:** [`notebooks/demo.ipynb`](notebooks/demo.ipynb)
 
 A diffusion or flow-matching planner turns noise into a plan in $N$ solver steps, one network call each.
 [Muninn](https://arxiv.org/abs/2605.09999) (Puthumanaillam et al., 2026) skips calls by reusing the previous
@@ -74,7 +74,7 @@ scripts/                 training and the experiments behind the poster (below)
 runs/                    trained checkpoints (below); experiment outputs are written next to them
 notebooks/demo.ipynb     demo
 docs/proof_prop1.md      proof of Proposition 1 (the gap in Muninn's proof)
-poster/                  poster PDFs (MVA, Télécom and ENS colour versions)
+poster/                  the poster (PDF)
 tests/                   unit tests
 ```
 
